@@ -8,13 +8,12 @@ using System.Threading;
 
 namespace ScreenshotDashboard
 {
-    // Zips settings, OCR index and a copy of the Greenshot plugin database.
+    // Zips settings, OCR index, capture log and notes. Screenshots and editor originals are not included.
     public sealed class BackupService
     {
         const string Prefix = "ScreenshotDashboard-backup-";
         const string SettingsEntry = "settings.json";
         const string OcrEntry = "ocr-index.json";
-        const string GreenshotEntry = "greenshot-screenshots.json";
         const string CapturesEntry = "captures.json";
         const string NotesEntry = "notes.json";
 
@@ -82,9 +81,6 @@ namespace ScreenshotDashboard
                     AddFile(zip, OcrEntry, Paths.OcrIndex);
                     AddFile(zip, CapturesEntry, CaptureLog.FilePath);
                     AddFile(zip, NotesEntry, NoteStore.FilePath);
-                    string greenshotDb;
-                    lock (app.Settings) greenshotDb = Path.Combine(app.Settings.GreenshotDataDir, "screenshots.json");
-                    AddFile(zip, GreenshotEntry, greenshotDb);
                     AddText(zip, "backup-info.json", Json.Serialize(new Dictionary<string, object>
                     {
                         { "created", DateTime.Now.ToString("o") },

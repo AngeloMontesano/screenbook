@@ -13,7 +13,7 @@ namespace ScreenshotDashboard
     static class ScrollCapture
     {
         const int MaxFrames = 300;
-        const int MaxHeight = 50000;
+        const int MaxHeight = 32000; // the editor (Chromium canvas) cannot open taller images
 
         sealed class Frame
         {

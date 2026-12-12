@@ -1,14 +1,26 @@
-# Screenshot Dashboard
+# Screenbook
 
 Portable screenshot tool for Windows: capture, annotate, search and organise screenshots. One exe, no installation, German user interface.
+
+**Dokumentation (Deutsch):** [Anleitung](docs/ANLEITUNG.md) · [Funktionsliste](docs/FUNKTIONEN.md)
 
 ## Features
 
 - **Capture:** region, window, full screen, scrolling window (panorama), delayed, text only (OCR to clipboard), click sequences for step-by-step guides, screen recording as animated GIF. Esc cancels every capture.
-- **Library:** tiles with adjustable size or a detail list, search across titles, notes, tags and recognised text (Windows OCR, German and English detected automatically), favourites, tags, notes, duplicate finder, sources from folders and Greenshot.
+- **Library:** tiles with adjustable size or a detail list, search across titles, notes, tags and recognised text (Windows OCR, German and English detected automatically), favourites, tags, notes, duplicate finder, any number of watched folders as sources.
 - **Editor:** arrow, rectangle, ellipse, line, text, numbered steps, highlighter, magnifier, pixelate/blur, crop, automatic redaction of e-mail addresses, phone numbers, IPs and IBANs, copy text from an area, colour picker, frame effects (shadow, rounded corners, border, torn edge). Edits stay editable; the original is kept and can be restored.
 - **Sharing and output:** export guides as Word or PDF, combine several screenshots into one image, Outlook mail, drag and drop into Outlook, Teams or Explorer, pin as a floating window.
 - **Housekeeping:** daily backup, optional archiving of old screenshots, tray icon with global hotkeys, autostart.
+
+## Download and updates
+
+- **GitHub:** the latest `ScreenshotDashboard.exe` is on the [Releases page](https://github.com/AngeloMontesano/screenshot-dashboard/releases/latest), together with its SHA-256 checksum. About a minute after start the app asks the GitHub API once whether a newer release exists and, if so, offers it in the tray menu. Nothing is downloaded or installed automatically, and no data other than the request itself is sent.
+- **Microsoft Store:** the Store version is updated by the Store and does not run its own update check. Start with Windows is switched in Settings > Apps > Startup.
+
+## Releasing
+
+1. Push a tag such as `v1.2.3`. The [Build workflow](.github/workflows/build.yml) builds the exe with that version and publishes a GitHub release.
+2. For the Store, set the repository variables `STORE_IDENTITY_NAME`, `STORE_PUBLISHER` and `STORE_PUBLISHER_DISPLAY_NAME` (Partner Center > Product identity). The workflow then also builds `ScreenshotDashboard-<version>.msix` as a workflow artifact; upload it in Partner Center. Locally: `.\packaging\make-msix.ps1` (needs the Windows SDK).
 
 ## Build
 
@@ -35,6 +47,6 @@ Start `ScreenshotDashboard.exe`. It lives in the tray; the dashboard opens as an
 | `src\Guide.cs`, `Share.cs`, `Backup.cs`, `Cleanup.cs` | Word/PDF export, mail and pin, backup, archiving |
 | `web\` | Dashboard and editor (HTML, CSS, JavaScript) |
 
-## Author
+## Author and licence
 
-Angelo Montesano
+Angelo Montesano. Released under the [MIT licence](LICENSE).

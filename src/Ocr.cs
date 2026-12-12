@@ -310,11 +310,9 @@ namespace ScreenshotDashboard
 
         public int Version { get { return version; } }
 
-        public void Load(string greenshotDir)
+        public void Load()
         {
-            // First start: take over the index the earlier tools wrote next to the Greenshot database.
             string path = Paths.OcrIndex;
-            if (!File.Exists(path)) path = Path.Combine(greenshotDir ?? "", "ocr-index.json");
             if (!File.Exists(path)) return;
             try
             {
@@ -328,7 +326,6 @@ namespace ScreenshotDashboard
                         var e = kv.Value as Dictionary<string, object>;
                         if (e != null) entries[kv.Key] = e;
                     }
-                    if (path != Paths.OcrIndex) dirty = true;
                 }
                 Flush();
             }

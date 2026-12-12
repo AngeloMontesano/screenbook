@@ -104,9 +104,15 @@ namespace ScreenshotDashboard
             if (!info.Tags.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase))) info.Tags.Add(tag);
         }
 
+        // A deleted screenshot takes its memo, star and tags with it.
+        public void Remove(IEnumerable<string> ids)
+        {
+            Update(new string[0], null, () => { foreach (string id in ids) items.Remove(id); });
+        }
+
+        // Written under the lock: a slower writer with an older snapshot must not overwrite a newer file.
         void Update(IEnumerable<string> ids, Action<Info> change, Action extra = null)
         {
-            string json;
             lock (sync)
             {
                 foreach (string id in ids)
@@ -117,12 +123,12 @@ namespace ScreenshotDashboard
                     else items[id] = info;
                 }
                 if (extra != null) extra();
-                json = Json.Serialize(items.ToDictionary(kv => kv.Key, kv => (object)new Dictionary<string, object>
+                string json = Json.Serialize(items.ToDictionary(kv => kv.Key, kv => (object)new Dictionary<string, object>
                 {
                     { "text", kv.Value.Text }, { "fav", kv.Value.Fav }, { "tags", kv.Value.Tags }
                 }));
+                Json.WriteAtomic(FilePath, json);
             }
-            Json.WriteAtomic(FilePath, json);
         }
     }
 }

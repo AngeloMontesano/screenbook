@@ -7,7 +7,6 @@ using System.Threading;
 namespace ScreenshotDashboard
 {
     // Moves old screenshots out of the watched folders into an archive (year\month), keeping favourites.
-    // Only files from folder sources are moved; Greenshot keeps track of its own files.
     public sealed class CleanupService
     {
         readonly App app;
@@ -34,7 +33,6 @@ namespace ScreenshotDashboard
             DateTime cutoff = DateTime.Now.AddDays(-days);
             string archiveRoot = Path.GetFullPath(archive).TrimEnd('\\') + "\\";
             return app.Library.Snapshot().Where(s =>
-                s.Source != "greenshot" &&
                 !string.IsNullOrEmpty(s.FilePath) &&
                 s.CaptureTime != DateTime.MinValue && s.CaptureTime < cutoff &&
                 !s.FilePath.StartsWith(archiveRoot, StringComparison.OrdinalIgnoreCase) &&

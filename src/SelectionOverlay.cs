@@ -52,7 +52,7 @@ namespace ScreenshotDashboard
             Bounds = virt;
             KeyPreview = true;
             Cursor = Cursors.Cross;
-            Text = "Screenshot Dashboard selection";
+            Text = "Screenbook selection";
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Opaque, true);
         }
 

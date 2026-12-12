@@ -123,12 +123,20 @@ namespace ScreenshotDashboard
                     long now = ElapsedMs;
                     if (now >= MaxSeconds * 1000L) break;
 
-                    using (var bmp = ScreenGrab.Capture(area))
+                    try
                     {
-                        DrawPointer(bmp);
-                        var f = new Frame { Pixels = PixelsOf(bmp), Ms = now };
-                        // If the encoder falls behind, drop the frame; the previous one simply stays longer.
-                        queue.TryAdd(f, 0);
+                        using (var bmp = ScreenGrab.Capture(area))
+                        {
+                            DrawPointer(bmp);
+                            var f = new Frame { Pixels = PixelsOf(bmp), Ms = now };
+                            // If the encoder falls behind, drop the frame; the previous one simply stays longer.
+                            queue.TryAdd(f, 0);
+                        }
+                    }
+                    catch (ExternalException)
+                    {
+                        // Secure desktop (UAC prompt, Ctrl+Alt+Del) blocks screen reads for a moment:
+                        // skip the frame instead of throwing the whole recording away.
                     }
 
                     next += 1000 / Fps;

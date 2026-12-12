@@ -71,7 +71,15 @@ namespace ScreenshotDashboard
             Touch(id);
         }
 
+        readonly object imageLock = new object();
+
+        // Serialised: two quick saves must not both take the first-save backup or share the temp file.
         public void SaveImage(Shot shot, byte[] png)
+        {
+            lock (imageLock) SaveImageLocked(shot, png);
+        }
+
+        void SaveImageLocked(Shot shot, byte[] png)
         {
             if (png == null || png.Length < 8) throw new ArgumentException("Leeres Bild");
             string path = shot.FilePath;

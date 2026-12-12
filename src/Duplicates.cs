@@ -70,30 +70,34 @@ namespace ScreenshotDashboard
             }
         }
 
+        // Complete-link: an image joins a group only if it is close to every member. Plain chaining would put
+        // A and C together because A~B and B~C, e.g. consecutive steps of a scroll or click sequence,
+        // and "mark duplicates" would then select clearly different images for deletion.
         static List<List<string>> Group(List<Item> items, int maxDistance)
         {
-            int n = items.Count;
-            var parent = Enumerable.Range(0, n).ToArray();
-            Func<int, int> root = null;
-            root = i => parent[i] == i ? i : (parent[i] = root(parent[i]));
-
-            for (int i = 0; i < n; i++)
+            var groups = new List<List<int>>();
+            for (int i = 0; i < items.Count; i++)
             {
-                for (int j = i + 1; j < n; j++)
+                List<int> home = null;
+                foreach (var g in groups)
                 {
-                    double a = items[i].Aspect, b = items[j].Aspect;
-                    if (a > 0 && b > 0 && Math.Abs(a - b) / Math.Max(a, b) > 0.02) continue;
-                    if (Distance(items[i].Hash, items[j].Hash, maxDistance) > maxDistance) continue;
-                    int ri = root(i), rj = root(j);
-                    if (ri != rj) parent[rj] = ri;
+                    if (g.All(j => Close(items[i], items[j], maxDistance))) { home = g; break; }
                 }
+                if (home != null) home.Add(i);
+                else groups.Add(new List<int> { i });
             }
-            return Enumerable.Range(0, n)
-                .GroupBy(root)
-                .Where(g => g.Count() > 1)
+            return groups
+                .Where(g => g.Count > 1)
                 .Select(g => g.Select(i => items[i].Id).ToList())
                 .OrderByDescending(g => g.Count)
                 .ToList();
+        }
+
+        static bool Close(Item x, Item y, int maxDistance)
+        {
+            double a = x.Aspect, b = y.Aspect;
+            if (a > 0 && b > 0 && Math.Abs(a - b) / Math.Max(a, b) > 0.02) return false;
+            return Distance(x.Hash, y.Hash, maxDistance) <= maxDistance;
         }
 
         static int Distance(ulong[] a, ulong[] b, int stopAbove)
