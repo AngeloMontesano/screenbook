@@ -243,6 +243,8 @@
     [/^(\d+) Tagen$/, (m) => `${m[1]} days`],
     [/^die letzten (\d+)$/, (m) => `the last ${m[1]}`],
     [/^Nutzt die Windows-Texterkennung( \(.*\))?\. Läuft im Hintergrund\.$/, (m) => `Uses Windows text recognition${m[1] || ''}. Runs in the background.`],
+    [/^Für (Englisch|Deutsch) ist in Windows keine Texterkennung installiert\.[\s\S]*$/,
+      (m) => `Windows has no text recognition installed for ${m[1] === 'Englisch' ? 'English' : 'German'}. To add it: Windows Settings → Time & language → Language & region → Add a language, then restart Screenbook.`],
     [/^Installierte Version (\S+)$/, (m) => `Installed version ${m[1]}`],
     [/^Installierte Version (\S+)\. Updates kommen über den Microsoft Store\.$/, (m) => `Installed version ${m[1]}. Updates come through the Microsoft Store.`],
     [/^Version (\S+) ist verfügbar\.$/, (m) => `Version ${m[1]} is available.`],

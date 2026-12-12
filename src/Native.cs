@@ -54,7 +54,8 @@ namespace ScreenshotDashboard
     // show it as a separate app, and pinning it starts ScreenshotDashboard.exe with its own icon.
     static class TaskbarIdentity
     {
-        public const string AppId = "AngeloMontesano.ScreenshotDashboard";
+        // Windows shows this ID as the sender of a notification when no Start menu shortcut carries it.
+        public const string AppId = "Screenbook";
 
         [StructLayout(LayoutKind.Sequential, Pack = 4)]
         struct PROPERTYKEY

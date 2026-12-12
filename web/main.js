@@ -1712,6 +1712,12 @@ function renderSettings() {
   $('setOcrLanguage').innerHTML = (langs.length > 1 ? '<option value="auto">Automatisch</option>' : '') +
     langs.map(l => `<option value="${esc(l.tag)}">${esc(l.name)}</option>`).join('');
   $('setOcrLanguage').value = langs.some(l => l.tag === s.OcrLanguage) ? s.OcrLanguage : (langs.length > 1 ? 'auto' : (langs[0]?.tag || ''));
+  // Screenbook can only offer the languages whose text recognition is installed in Windows.
+  const hasLang = (prefix) => langs.some(l => l.tag.toLowerCase().startsWith(prefix));
+  const missing = !hasLang('en') ? 'Englisch' : (!hasLang('de') ? 'Deutsch' : '');
+  $('ocrLangHint').textContent = !langs.length ? ''
+    : missing ? `Für ${missing} ist in Windows keine Texterkennung installiert. Nachrüsten: Windows-Einstellungen → Zeit und Sprache → Sprache und Region → Sprache hinzufügen, danach Screenbook neu starten.`
+    : '„Automatisch“ erkennt je Bild, ob der Text deutsch oder englisch ist. Gilt für neu erkannte Bilder.';
   $('setOpenOnStart').checked = s.OpenWindowOnStart;
   $('setStartWithWindows').checked = settingsDraft.startWithWindows;
   $('setLanguage').value = s.Language === 'en' ? 'en' : 'de';

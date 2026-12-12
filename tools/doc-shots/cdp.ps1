@@ -6,18 +6,27 @@ $script:ct = [Threading.CancellationToken]::None
 $script:buf = New-Object byte[] 1048576
 $script:seg = New-Object 'System.ArraySegment[byte]' -ArgumentList @(, $script:buf)
 
-function Start-Cdp([string]$ProfileDir, [int]$Port = 9377) {
+# With -App the page opens in a visible window of its own (x, y, width, height) instead of a headless browser.
+# The profile is a fresh one that stays empty: Edge is started without sign-in, sync and extensions, otherwise it
+# would sign the new profile in with the Windows account and fetch that account's bookmarks and extensions.
+function Start-Cdp([string]$ProfileDir, [int]$Port = 9377, [string]$App, [int[]]$Window) {
+    $script:cdpPort = $Port
     $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $edge) { throw 'Microsoft Edge was not found.' }
     $arguments = @('--headless=new', "--remote-debugging-port=$Port", '--remote-allow-origins=*', "--user-data-dir=`"$ProfileDir`"",
-        '--no-first-run', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+        '--no-first-run', '--disable-sync', '--disable-extensions', '--disable-features=msImplicitSignin', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
         '--disable-backgrounding-occluded-windows', '--force-color-profile=srgb', '--window-size=1400,900', 'about:blank')
+    if ($App) {
+        $arguments = @("--app=$App", "--remote-debugging-port=$Port", '--remote-allow-origins=*', "--user-data-dir=`"$ProfileDir`"", '--no-first-run',
+            '--no-default-browser-check', '--disable-sync', '--disable-extensions', '--disable-features=Translate,msImplicitSignin', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+            '--force-color-profile=srgb', "--window-position=$($Window[0]),$($Window[1])", "--window-size=$($Window[2]),$($Window[3])")
+    }
     $script:edge = Start-Process $edge -ArgumentList $arguments -PassThru
     $target = $null
     foreach ($try in 1..50) {
         # Windows PowerShell hands the JSON array on as one object, so it is unrolled first.
-        try { $target = Invoke-RestMethod "http://127.0.0.1:$Port/json/list" -TimeoutSec 2 | ForEach-Object { $_ } | Where-Object { $_.type -eq 'page' } | Select-Object -First 1 } catch { }
+        try { $target = Invoke-RestMethod "http://127.0.0.1:$Port/json/list" -TimeoutSec 2 | ForEach-Object { $_ } | Where-Object { $_.type -eq 'page' -and (-not $App -or $_.url -like (($App -split '#')[0] + '*')) } | Select-Object -First 1 } catch { }
         if ($target) { break }
         Start-Sleep -Milliseconds 200
     }
@@ -27,6 +36,9 @@ function Start-Cdp([string]$ProfileDir, [int]$Port = 9377) {
     Invoke-Cdp 'Page.enable' | Out-Null
     Invoke-Cdp 'Runtime.enable' | Out-Null
 }
+
+# Number of pages the browser has open. More than one means something opened by itself.
+function Get-CdpPageCount { @(Invoke-RestMethod "http://127.0.0.1:$script:cdpPort/json/list" -TimeoutSec 5 | ForEach-Object { $_ } | Where-Object { $_.type -eq 'page' }).Count }
 
 function Stop-Cdp {
     try { Invoke-Cdp 'Browser.close' | Out-Null } catch { }

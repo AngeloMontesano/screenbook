@@ -92,6 +92,8 @@ namespace ScreenshotDashboard
     public sealed class App : ApplicationContext
     {
         public const string WindowTitle = "Screenbook";
+        // Title bar of the dashboard window; must be the <title> of web\index.html, the window is found by it.
+        public const string WindowCaption = "Screenbook – The Screenshot Library";
         public const string Developer = "A. Montesano";
 
         public static string VersionText
@@ -546,7 +548,7 @@ namespace ScreenshotDashboard
             OcrWorker.Stop();
             OcrIndex.Flush();
             Server.Stop();
-            IntPtr window = Native.FindAppWindow(WindowTitle);
+            IntPtr window = Native.FindAppWindow(WindowCaption);
             if (window != IntPtr.Zero) Native.Close(window);
             try { File.Delete(Paths.Instance); } catch { }
             ExitThread();
@@ -562,7 +564,7 @@ namespace ScreenshotDashboard
 
         void OpenOrFocusWindow()
         {
-            IntPtr existing = Native.FindAppWindow(WindowTitle);
+            IntPtr existing = Native.FindAppWindow(WindowCaption);
             if (existing != IntPtr.Zero)
             {
                 TaskbarIdentity.Apply(existing, Application.ExecutablePath, WindowTitle);
@@ -596,7 +598,7 @@ namespace ScreenshotDashboard
             var timer = new System.Windows.Forms.Timer { Interval = 150 };
             timer.Tick += delegate
             {
-                IntPtr hwnd = Native.FindAppWindow(WindowTitle);
+                IntPtr hwnd = Native.FindAppWindow(WindowCaption);
                 if (hwnd != IntPtr.Zero) TaskbarIdentity.Apply(hwnd, Application.ExecutablePath, WindowTitle);
                 if (hwnd != IntPtr.Zero || ++tries > 100)
                 {
@@ -626,7 +628,7 @@ namespace ScreenshotDashboard
 
         public string PickFolder(string initial)
         {
-            IntPtr owner = Native.FindAppWindow(WindowTitle);
+            IntPtr owner = Native.FindAppWindow(WindowCaption);
             return (string)invoker.Invoke(new Func<string>(() => FolderPicker.Show(owner, initial)));
         }
 

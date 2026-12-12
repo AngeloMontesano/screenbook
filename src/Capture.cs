@@ -337,7 +337,7 @@ namespace ScreenshotDashboard
             if (mode == "clicks")
             {
                 // The recording runs in the background while the user works; get the dashboard out of the way.
-                IntPtr dashboard = fromDashboard ? Native.FindAppWindow(App.WindowTitle) : IntPtr.Zero;
+                IntPtr dashboard = fromDashboard ? Native.FindAppWindow(App.WindowCaption) : IntPtr.Zero;
                 if (dashboard != IntPtr.Zero) CaptureNative.ShowWindow(dashboard, 6);
                 app.ToggleClickRecording();
                 return;
@@ -351,7 +351,7 @@ namespace ScreenshotDashboard
 
                 if (fromDashboard)
                 {
-                    IntPtr dashboard = Native.FindAppWindow(App.WindowTitle);
+                    IntPtr dashboard = Native.FindAppWindow(App.WindowCaption);
                     if (dashboard != IntPtr.Zero)
                     {
                         CaptureNative.ShowWindow(dashboard, 6); // SW_MINIMIZE
@@ -449,7 +449,7 @@ namespace ScreenshotDashboard
                 if (preview != null && !preview.IsDisposed) preview.Close();
                 if (fromDashboard)
                 {
-                    IntPtr dashboard = Native.FindAppWindow(App.WindowTitle);
+                    IntPtr dashboard = Native.FindAppWindow(App.WindowCaption);
                     if (dashboard != IntPtr.Zero)
                     {
                         CaptureNative.ShowWindow(dashboard, 6);

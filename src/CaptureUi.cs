@@ -19,6 +19,14 @@ namespace ScreenshotDashboard
         public static readonly Font Ui = new Font("Segoe UI", 9f);
         public static readonly Font UiBold = new Font("Segoe UI Semibold", 9.5f);
         public static readonly Font Icons = new Font("Segoe MDL2 Assets", 11f);
+        // Display scaling of Windows, 1.5 for 150 %. Fonts follow it on their own, sizes given in pixels do not.
+        public static readonly float Scale = ReadScale();
+
+        static float ReadScale()
+        {
+            try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1f, g.DpiX / 96f); }
+            catch { return 1f; }
+        }
     }
 
     // Borderless dark tool window that never steals focus.
@@ -37,6 +45,12 @@ namespace ScreenshotDashboard
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
+
+        // The layouts are written for 100 %. Call this once everything is placed, before the window is positioned.
+        protected void FitToScaling()
+        {
+            if (Theme.Scale > 1.01f) Scale(new SizeF(Theme.Scale, Theme.Scale));
+        }
 
         protected override CreateParams CreateParams
         {
@@ -82,7 +96,7 @@ namespace ScreenshotDashboard
 
         public ScrollProgress(Rectangle area)
         {
-            Size = new Size(520, 44);
+            Size = new Size(548, 44);
             status = new Label
             {
                 Text = L.T("Scroll-Aufnahme..."),
@@ -111,7 +125,7 @@ namespace ScreenshotDashboard
                 BackColor = Theme.Surface,
                 ForeColor = Theme.Text,
                 Location = new Point(428, 7),
-                Size = new Size(84, 30),
+                Size = new Size(112, 30),
                 Cursor = Cursors.Hand,
                 Font = new Font("Segoe UI", 8f)
             };
@@ -120,6 +134,7 @@ namespace ScreenshotDashboard
             Controls.Add(status);
             Controls.Add(finish);
             Controls.Add(cancel);
+            FitToScaling();
             Location = PlaceOutside(area, Size);
         }
 
@@ -147,6 +162,7 @@ namespace ScreenshotDashboard
         {
             remaining = seconds;
             Size = new Size(140, 140);
+            FitToScaling();
             Opacity = 0.88;
             var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
             Location = new Point(screen.X + (screen.Width - Width) / 2, screen.Y + (screen.Height - Height) / 2);
@@ -216,7 +232,7 @@ namespace ScreenshotDashboard
             const int width = 340, pad = 12;
             var picture = new PictureBox
             {
-                Image = Imaging.Fit(image, width - 2 * pad, 170),
+                Image = Imaging.Fit(image, (int)((width - 2 * pad) * Theme.Scale), (int)(170 * Theme.Scale)),
                 SizeMode = PictureBoxSizeMode.CenterImage,
                 BackColor = Color.FromArgb(18, 20, 26),
                 Location = new Point(pad, pad),
@@ -273,6 +289,7 @@ namespace ScreenshotDashboard
             Controls.Add(title);
             Controls.Add(info);
             Size = new Size(width, 236 + 34 + pad);
+            FitToScaling();
 
             var area = Screen.FromPoint(Cursor.Position).WorkingArea;
             Location = new Point(area.Right - Width - 16, area.Bottom - Height - 16);

@@ -366,13 +366,14 @@ namespace ScreenshotDashboard
                 else recorder.Paused = wasPaused;
             };
             Controls.AddRange(new Control[] { dot, status, pause, finish, cancel });
+            FitToScaling();
             var area = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(area.X + (area.Width - Width) / 2, area.Y + 8);
         }
 
         Button MakeButton(string text, int x, Color back)
         {
-            var b = new Button { Text = text, FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = Color.White, Location = new Point(x, 7), Size = new Size(80, 30), Cursor = Cursors.Hand };
+            var b = new Button { Text = text, FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = Color.White, Location = new Point(x, 7), Size = new Size(80, 30), Cursor = Cursors.Hand, TabStop = false };
             b.FlatAppearance.BorderSize = 0;
             return b;
         }
@@ -380,7 +381,7 @@ namespace ScreenshotDashboard
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            try { SetWindowDisplayAffinity(Handle, WDA_EXCLUDEFROMCAPTURE); } catch { }
+            if (!Paths.Separate) try { SetWindowDisplayAffinity(Handle, WDA_EXCLUDEFROMCAPTURE); } catch { } // visible in the documentation pictures
         }
 
         public void UpdateCount(int count)

@@ -81,6 +81,30 @@ Every shortcut can be changed, **Esc** cancels any capture. The film at the top 
 
 <br clear="right">
 
+Drag a frame for a **region**. The label shows the size, the magnifier the exact spot:
+
+<p align="center"><img src="docs/img/en/capture-region.png" alt="The selection frame over a chart, with size label and magnifier" width="760"></p>
+
+A **screen video** records the framed area as a GIF until you click Done:
+
+<p align="center"><img src="docs/img/en/capture-gif.png" alt="A GIF recording in progress: red frame around the area, the bar with the running time above" width="760"></p>
+
+And this is the GIF that recording produced, exactly as Screenbook saved it:
+
+<p align="center"><img src="docs/img/en/capture-gif-film.gif" alt="The recorded GIF: the bars of the chart grow" width="560"></p>
+
+**Text only** reads the words in the frame and puts them on the clipboard, no picture is saved:
+
+<p align="center"><img src="docs/img/en/capture-text.png" alt="After framing three lines Screenbook reports: text copied, 130 characters" width="760"></p>
+
+A **scrolling window** is scrolled for you and joined into one long picture:
+
+<p align="center"><img src="docs/img/en/capture-scroll-done.png" alt="The preview card shows the finished long picture of a whole web page" width="760"></p>
+
+The **click sequence** takes a picture at every click and counts the steps, ready to export as a guide:
+
+<p align="center"><img src="docs/img/en/capture-clicks.png" alt="The click recorder bar at the top of the screen counts three steps" width="760"></p>
+
 ## Also on board
 
 - **Share:** copy, drag into Outlook, Teams or Explorer, new Outlook mail, pin a screenshot as a floating window, combine several pictures into one.
@@ -155,6 +179,14 @@ The app uses no third-party packages: only the .NET Framework, Windows APIs and 
 ```
 
 The script starts a second Screenbook with its own data (environment variable `SCREENBOOK_DATA`) and a library of invented example screenshots, drives it in a headless Microsoft Edge and writes the pictures and the film to `docs\img`. Your own Screenbook and its data are not touched.
+
+The pictures of the capture windows (selection frame, preview card, recording bars) are taken on the real desktop:
+
+```powershell
+.\tools\doc-shots\make.ps1 -Desktop
+```
+
+For about a minute per language this covers the main screen with a backdrop, opens a window with an example page and moves the mouse by itself, so keep your hands off meanwhile. The backdrop hides what is open, but a notification from another program can still land in a picture: look through the `capture-*.png` files before you commit them. The example browser runs with an empty profile, without sign-in, sync and extensions.
 
 </details>
 
