@@ -1,8 +1,25 @@
-# Screenbook – Anleitung
+<h1 align="center">Screenbook – Anleitung</h1>
 
-Diese Anleitung führt Schritt für Schritt durch die App. Eine kompakte Übersicht aller Funktionen steht in der [Funktionsliste](FUNKTIONEN.md).
+<p align="center">
+  <b>Aufnehmen. Erklären. Wiederfinden.</b><br>
+  Schritt für Schritt durch die App. Alle Funktionen in Kurzform stehen in der <a href="FUNKTIONEN.md">Funktionsliste</a>.
+</p>
 
-**Inhalt**
+<p align="center"><img src="img/de/demo.gif" alt="Screenbook in Aktion: im Bild suchen, sensible Daten verpixeln, beschriften" width="900"></p>
+
+## In 60 Sekunden
+
+| Schritt | So geht's |
+|---|---|
+| **1. Starten** | `ScreenshotDashboard.exe` von der [Release-Seite](https://github.com/AngeloMontesano/screenbook/releases/latest) laden und doppelklicken. |
+| **2. Aufnehmen** | **Druck** drücken und einen Rahmen ziehen. Das Bild ist gespeichert und liegt in der Zwischenablage. |
+| **3. Wiederfinden** | Ins Suchfeld ein Wort tippen, das **im Bild** steht. |
+| **4. Erklären** | Doppelklick aufs Bild, Pfeil und Nummern setzen, **Speichern**. |
+| **5. Weitergeben** | **„Bild kopieren“** und mit Strg + V einfügen, oder das Bild direkt in Mail oder Chat ziehen. |
+
+Mehr braucht es für den Alltag nicht. Alles Weitere steht unten zum Nachschlagen.
+
+## Inhalt
 
 1. [Installieren und starten](#1-installieren-und-starten)
 2. [Erste Einrichtung](#2-erste-einrichtung)
@@ -25,10 +42,12 @@ Diese Anleitung führt Schritt für Schritt durch die App. Eine kompakte Übersi
 
 ### Variante A: Download von GitHub
 
-1. Auf der [Release-Seite](https://github.com/AngeloMontesano/screenshot-dashboard/releases/latest) die Datei **`ScreenshotDashboard.exe`** herunterladen.
+1. Auf der [Release-Seite](https://github.com/AngeloMontesano/screenbook/releases/latest) die Datei **`ScreenshotDashboard.exe`** herunterladen.
 2. Die Datei an einen festen Ort legen, zum Beispiel `C:\Tools\ScreenshotDashboard\`. Der Ordner „Downloads“ eignet sich nicht, weil er oft aufgeräumt wird.
 3. Doppelklick auf die exe. Falls Windows SmartScreen warnt: **„Weitere Informationen“ → „Trotzdem ausführen“**. Das passiert nur bei Programmen ohne bekannte Signatur.
 4. Das Dashboard öffnet sich, und unten rechts im Infobereich der Taskleiste erscheint das App-Symbol.
+
+<p align="center"><img src="img/de/library.png" alt="Die Bibliothek mit einem ausgewählten Screenshot und seinen Details" width="860"></p>
 
 Wer sichergehen will, dass die Datei unverändert ist, vergleicht die Prüfsumme mit der Datei `ScreenshotDashboard.exe.sha256` von der Release-Seite:
 
@@ -78,7 +97,8 @@ Unter **Aufnahme**:
 
 Ist ein Kürzel schon von einem anderen Programm belegt, wird es als „belegt“ markiert. Dann entweder ein anderes wählen oder das Kürzel im anderen Programm abschalten.
 
-> **Wichtig für die Druck-Taste unter Windows 11:** Windows öffnet mit der Druck-Taste standardmäßig das eigene Ausschneide-Tool. Damit Screenbook die Taste bekommt: **Einstellungen → Barrierefreiheit → Tastatur → „Druck-Taste zum Öffnen der Bildschirmausschnitterstellung verwenden“** ausschalten.
+> [!IMPORTANT]
+> **Druck-Taste unter Windows 11:** Windows öffnet mit der Druck-Taste standardmäßig das eigene Ausschneide-Tool. Damit Screenbook die Taste bekommt: **Einstellungen → Barrierefreiheit → Tastatur → „Druck-Taste zum Öffnen der Bildschirmausschnitterstellung verwenden“** ausschalten.
 
 ### Mit Windows starten
 
@@ -96,6 +116,10 @@ Unter **Texterkennung (OCR)**:
 - **Text in neuen Screenshots automatisch erkennen** einschalten. Damit wird die Suche nach Text im Bild möglich.
 - **Sprache:** „Automatisch“ entscheidet pro Bild zwischen Deutsch und Englisch.
 
+### Sprache der Oberfläche
+
+Die Oberfläche gibt es auf Deutsch und Englisch. Umschalten: **Einstellungen → Allgemein → „Sprache der Oberfläche“**. Die Seite lädt nach dem Speichern neu, das Tray-Menü wechselt sofort mit. Beim ersten Start richtet sich die Sprache nach Windows.
+
 Zum Schluss **Speichern** klicken.
 
 ---
@@ -107,6 +131,8 @@ Es gibt drei Wege, eine Aufnahme zu starten:
 - das **Tastenkürzel**, das am schnellsten ist und überall in Windows funktioniert
 - **Rechtsklick auf das Tray-Symbol** und dann die Aufnahmeart wählen
 - die Schaltfläche **„Aufnahme ▾“** oben links im Dashboard
+
+<p align="center"><img src="img/de/capture-menu.png" alt="Das Aufnahme-Menü mit allen acht Aufnahmearten" width="330"></p>
 
 **Esc** bricht jede Aufnahme ab.
 
@@ -192,6 +218,10 @@ Die Karte schließt sich von selbst.
   - große Vorschau, Titel, Zeit, Programm, Quelle, Modus, Größe, Datei
   - Tags, Notiz, erkannter Text und Metadaten
 
+Wer lieber Zeilen als Kacheln mag, schaltet auf die **Liste** um:
+
+<p align="center"><img src="img/de/list.png" alt="Die Bibliothek als Liste mit Details" width="860"></p>
+
 ### Bedienung
 
 | Aktion | So geht's |
@@ -215,8 +245,13 @@ Gelöschte Bilder landen im **Windows-Papierkorb** und lassen sich dort wiederhe
 
 Mit **Strg + F** in die Suche springen und lostippen. Gefunden werden Treffer in Titel, Dateipfad, Notizen, Tags **und im erkannten Text der Bilder**. So findet man zum Beispiel die Fehlermeldung von letzter Woche, auch wenn der Dateiname nichts verrät.
 
+<p align="center"><img src="img/de/search.png" alt="Die Suche nach „weekly“ findet vier Bilder, in denen das Wort nur im Bild steht" width="860"></p>
+
+Im Bild oben steht „weekly“ in keinem Titel. Gefunden werden die vier Screenshots, weil das Wort **im Bild** vorkommt.
+
 **Esc** leert die Suche.
 
+> [!TIP]
 > Damit Text im Bild gefunden wird, muss er erkannt sein. Neue Bilder erkennt die App automatisch, wenn das eingeschaltet ist. Für ältere Bilder einmal oben **„Text erkennen“** klicken. Das läuft im Hintergrund, und der Fortschritt steht unten in der Statusleiste.
 
 ### Tags
@@ -244,6 +279,8 @@ Den Editor öffnet man per Doppelklick auf ein Bild, mit **Enter** oder über **
 ### Werkzeuge
 
 Die Werkzeuge stehen in der Leiste links, die Einstellungen des gewählten Werkzeugs rechts.
+
+<p align="center"><img src="img/de/editor.png" alt="Der Editor mit Rahmen, Pfeil, Text, nummerierten Schritten und Textmarker" width="860"></p>
 
 | Werkzeug | Taste | Wofür |
 |---|---|---|
@@ -276,6 +313,11 @@ Alles, was man zeichnet, bleibt ein eigenes Objekt. Anklicken wählt es aus. Dan
    - Telefonnummern
 3. **„Finden und verpixeln“** klicken. Die App erkennt den Text im Bild und legt Verpixelungen über alle Treffer.
 4. **Kontrollieren!** Die Texterkennung ist gut, aber nicht perfekt. Was übersehen wurde, mit dem Werkzeug **Verpixeln** von Hand abdecken.
+
+<p align="center"><img src="img/de/redact.png" alt="E-Mail-Adressen, Telefonnummer und IP-Adressen wurden automatisch verpixelt" width="860"></p>
+
+> [!WARNING]
+> Vor dem Weitergeben immer selbst prüfen, ob wirklich alles abgedeckt ist. Namen, Kundennummern und Ähnliches erkennt die Automatik nicht.
 
 ### Effekte
 
@@ -319,9 +361,14 @@ Die Leiste selbst erscheint nie auf den Screenshots. Markierung und Nummer sind 
 ### Aus vorhandenen Screenshots
 
 1. In der Bibliothek die Bilder in der richtigen Reihenfolge mit **Strg + Klick** auswählen.
+
+<p align="center"><img src="img/de/multi-select.png" alt="Drei Screenshots sind ausgewählt, rechts stehen die Aktionen für die Auswahl" width="860"></p>
+
 2. Rechts **„Als Anleitung exportieren“** klicken.
 3. Zu jedem Schritt einen Text schreiben. Dieser Text wird auch als Notiz am Bild gespeichert.
 4. Format wählen und **Exportieren** klicken.
+
+<p align="center"><img src="img/de/guide.png" alt="Das Fenster „Anleitung exportieren“ mit drei Schritten" width="640"></p>
 
 ---
 
@@ -345,6 +392,8 @@ Die Leiste selbst erscheint nie auf den Screenshots. Markierung und Nummer sind 
    - Reihenfolge und Titel
 3. **„Als neues Bild speichern“** klicken (optional danach direkt im Editor öffnen) oder nur **„Kopieren“**.
 
+<p align="center"><img src="img/de/combine.png" alt="Drei Bilder werden zu einem Bild kombiniert" width="760"></p>
+
 ### Anheften
 
 **„Anheften“** zeigt den Screenshot als kleines Fenster, das über allen anderen schwebt, zum Beispiel als Vorlage beim Abtippen.
@@ -364,6 +413,8 @@ Die Leiste selbst erscheint nie auf den Screenshots. Markierung und Nummer sind 
 2. Gleiche Bilder werden in Gruppen angezeigt. Mit **„auch ähnliche Bilder“** werden zusätzlich Bilder gefunden, die sich nur in Kleinigkeiten unterscheiden.
 3. Pro Gruppe prüfen, welche Bilder weg können, auswählen und mit **Entf** in den Papierkorb legen.
 
+<p align="center"><img src="img/de/duplicates.png" alt="Die Duplikatsuche zeigt zwei Gruppen, das grün umrandete Bild bleibt" width="860"></p>
+
 Ein Bild kommt nur dann in eine Gruppe, wenn es **allen** anderen Bildern darin ähnelt. Trotzdem vor dem Löschen kurz hinschauen, besonders bei „ähnlich“.
 
 ### Automatisch archivieren
@@ -376,6 +427,7 @@ Unter Einstellungen → **Aufräumen**:
 
 Einmal am Tag wandern ältere Bilder in den Archiv-Ordner, sortiert nach `Jahr\Monat`. **Favoriten bleiben** an ihrem Platz, Notizen, Tags und erkannter Text ziehen mit um. Mit **„Jetzt aufräumen“** läuft es sofort.
 
+> [!TIP]
 > Den Archiv-Ordner als Quelle hinzufügen, wenn archivierte Bilder weiterhin in der Bibliothek erscheinen sollen.
 
 ---
@@ -409,6 +461,8 @@ Vorher sichert die App automatisch den aktuellen Stand als „vor Wiederherstell
 
 ## 11. Updates
 
+<p align="center"><img src="img/de/settings-updates.png" alt="Einstellungen: Sprache und Updates" width="520"></p>
+
 **GitHub-Version**
 
 - **Automatische Prüfung:** Etwa eine Minute nach dem Start und danach einmal am Tag fragt die App bei GitHub nach, ob es eine neuere Version gibt. Abschalten lässt sich das unter **Einstellungen → Updates → „Automatisch nach Updates suchen“**.
@@ -418,7 +472,7 @@ Vorher sichert die App automatisch den aktuellen Stand als „vor Wiederherstell
   2. Sie vergleicht die Datei mit der SHA-256-Prüfsumme, die mit dem Release veröffentlicht ist. Stimmt sie nicht, wird nichts installiert.
   3. Sie ersetzt die alte exe durch die neue und startet neu.
 
-  Einstellungen und Daten bleiben erhalten, weil sie nicht neben der exe liegen. Schlägt etwas fehl, läuft die bisherige Version unverändert weiter. Liegt die exe in einem schreibgeschützten Ordner, bitte die neue Version von der [Download-Seite](https://github.com/AngeloMontesano/screenshot-dashboard/releases/latest) laden und von Hand ersetzen.
+  Einstellungen und Daten bleiben erhalten, weil sie nicht neben der exe liegen. Schlägt etwas fehl, läuft die bisherige Version unverändert weiter. Liegt die exe in einem schreibgeschützten Ordner, bitte die neue Version von der [Download-Seite](https://github.com/AngeloMontesano/screenbook/releases/latest) laden und von Hand ersetzen.
 
 **Store-Version**
 
@@ -426,13 +480,13 @@ Sie wird vom Microsoft Store automatisch aktualisiert. Der Bereich „Updates“
 
 Die Update-Abfrage und der Download schicken keine persönlichen Daten. Sie sind die einzigen Verbindungen der App ins Internet.
 
-### Sprache
-
-Die Oberfläche gibt es auf Deutsch und Englisch. Umschalten: **Einstellungen → Allgemein → „Sprache der Oberfläche“**, dann **Speichern**. Die Seite lädt neu, das Tray-Menü wechselt sofort mit. Beim ersten Start richtet sich die Sprache nach Windows.
-
 ---
 
 ## 12. Tastenkürzel
+
+Alle Kürzel stehen auch in der App: **?** oben rechts oder **F1**.
+
+<p align="center"><img src="img/de/help.png" alt="Das Fenster „Hilfe und Info“ mit den Tastenkürzeln" width="520"></p>
 
 ### Überall in Windows (Standard, änderbar)
 
@@ -488,6 +542,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch. Umschalten: **Einstellungen �
 
 Die genauen Pfade stehen auch unter **Hilfe und Info** (F1) im Abschnitt „System“.
 
+> [!NOTE]
 > In der **Store-Version** verwaltet Windows die AppData-Ordner der App selbst und löscht sie bei der Deinstallation. Deshalb liegen dort die Backups standardmäßig unter „Dokumente“.
 
 **Ganz entfernen (GitHub-Version):**
@@ -537,6 +592,10 @@ Einen kleineren Bereich ohne Videos, Animationen oder Werbung wählen und währe
 
 **Fehler melden:**
 
-1. Unter [Issues auf GitHub](https://github.com/AngeloMontesano/screenshot-dashboard/issues) ein neues Issue anlegen.
+1. Unter [Issues auf GitHub](https://github.com/AngeloMontesano/screenbook/issues) ein neues Issue anlegen.
 2. Beschreiben, was passiert ist, und die Version aus **Hilfe und Info** angeben.
 3. Hilfreich ist oft der Inhalt von `%LOCALAPPDATA%\ScreenshotDashboard\error.log`. Bitte vorher prüfen, dass darin nichts Privates steht.
+
+---
+
+Die Bilder in dieser Anleitung zeigen erfundene Beispieldaten.

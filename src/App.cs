@@ -51,7 +51,9 @@ namespace ScreenshotDashboard
             }
 
             bool firstInstance;
-            using (var mutex = new Mutex(true, "ScreenshotDashboard.SingleInstance", out firstInstance))
+            string mutexName = "ScreenshotDashboard.SingleInstance" +
+                (Paths.Separate ? "." + Paths.Profile.ToLowerInvariant().GetHashCode().ToString("x") : "");
+            using (var mutex = new Mutex(true, mutexName, out firstInstance))
             {
                 instance = firstInstance ? mutex : null;
                 if (!firstInstance)
@@ -152,7 +154,7 @@ namespace ScreenshotDashboard
             Settings = AppSettings.Load();
             L.Set(Settings.Language);
             if (!File.Exists(Paths.Settings)) Settings.Save();
-            if (!Packaging.IsPackaged)
+            if (!Packaging.IsPackaged && !Paths.Separate)
             {
                 if (Autostart.IsEnabled()) Autostart.Set(true);
                 string exePath = Application.ExecutablePath;
@@ -754,7 +756,7 @@ namespace ScreenshotDashboard
                 }
                 RegisterHotkeys(false);
             }));
-            if (startWithWindows.HasValue) Autostart.Set(startWithWindows.Value);
+            if (startWithWindows.HasValue && !Paths.Separate) Autostart.Set(startWithWindows.Value);
             OcrWorker.AutoEnabled = Settings.AutoOcr;
             Ocr.SetMode(Settings.OcrLanguage);
             OcrWorker.Wake();

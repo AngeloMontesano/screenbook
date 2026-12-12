@@ -10,10 +10,18 @@ namespace ScreenshotDashboard
 {
     static class Paths
     {
-        public static readonly string Roaming = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ScreenshotDashboard");
-        public static readonly string Local = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScreenshotDashboard");
+        // The environment variable SCREENBOOK_DATA names a folder for a separate set of data. An instance started
+        // with it runs next to the normal one and leaves its settings, autostart and shortcuts alone. The
+        // pictures in the documentation are taken that way (tools\doc-shots).
+        public static readonly string Profile = (Environment.GetEnvironmentVariable("SCREENBOOK_DATA") ?? "").Trim();
+        public static bool Separate { get { return Profile.Length > 0; } }
+
+        public static readonly string Roaming = Separate
+            ? Path.Combine(Profile, "Roaming")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ScreenshotDashboard");
+        public static readonly string Local = Separate
+            ? Path.Combine(Profile, "Local")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScreenshotDashboard");
 
         public static string Settings { get { return Path.Combine(Roaming, "settings.json"); } }
         public static string OcrIndex { get { return Path.Combine(Roaming, "ocr-index.json"); } }

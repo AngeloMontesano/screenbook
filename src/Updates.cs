@@ -76,7 +76,7 @@ namespace ScreenshotDashboard
     // with the release, swap the exe and restart. Store installs never get here.
     static class UpdateCheck
     {
-        public const string Repository = "AngeloMontesano/screenshot-dashboard";
+        public const string Repository = "AngeloMontesano/screenbook";
         public const string ReleasesPage = "https://github.com/" + Repository + "/releases/latest";
         const string LatestApi = "https://api.github.com/repos/" + Repository + "/releases/latest";
         const string DownloadPrefix = "https://github.com/" + Repository + "/releases/download/";

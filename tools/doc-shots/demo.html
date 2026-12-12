@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo scenes</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Segoe UI", system-ui, sans-serif; color: #1c2430; }
+  section { display: none; min-height: 100vh; }
+  section.on { display: block; }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  .bar { height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 18px; color: #fff; font-size: 14px; }
+  .bar b { font-size: 15px; }
+  .bar .sp { margin-left: auto; opacity: .85; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(20,30,50,.12); padding: 18px 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: #5b6676; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; border-bottom: 1px solid #e3e7ee; }
+  td { padding: 11px 12px; border-bottom: 1px solid #eef1f5; }
+  .muted { color: #6a7585; }
+  .btn { display: inline-block; padding: 9px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; background: #2563eb; color: #fff; }
+  .btn.ghost { background: #eef2f8; color: #263142; }
+
+  /* sales */
+  #sales { background: #f3f5f9; }
+  #sales .bar { background: #17324d; }
+  #sales .wrap { padding: 22px 26px; display: grid; gap: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi small { color: #6a7585; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .kpi div { font-size: 30px; font-weight: 700; margin-top: 6px; }
+  .kpi span { font-size: 13px; font-weight: 600; }
+  .up { color: #0f8a4f; } .down { color: #c2362b; }
+  .chart { display: flex; align-items: flex-end; gap: 22px; height: 260px; padding: 10px 8px 0; border-bottom: 2px solid #dfe4ec; }
+  .chart div { flex: 1; border-radius: 8px 8px 0 0; background: linear-gradient(#3b82f6, #1d4ed8); position: relative; }
+  .chart div.alt { background: linear-gradient(#34d399, #059669); }
+  .chart div i { position: absolute; top: -22px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 12px; font-weight: 600; color: #344054; }
+  .months { display: flex; gap: 22px; padding: 8px 8px 0; font-size: 12px; color: #6a7585; }
+  .months span { flex: 1; text-align: center; }
+  .two { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+
+  /* ticket */
+  #ticket { background: #f6f4f1; }
+  #ticket .bar { background: #7a3e12; }
+  #ticket .wrap { padding: 22px 26px; display: grid; grid-template-columns: 1fr 320px; gap: 18px; }
+  .msg { border-left: 3px solid #d9843b; padding: 4px 0 4px 14px; margin-top: 14px; font-size: 14px; line-height: 1.55; }
+  .kv { display: grid; grid-template-columns: 96px 1fr; row-gap: 10px; font-size: 14px; margin-top: 12px; }
+  .kv span:nth-child(odd) { color: #6a7585; }
+
+  /* router */
+  #router { background: #0f172a; color: #e2e8f0; }
+  #router .bar { background: #020617; }
+  #router .wrap { padding: 22px 26px; }
+  #router .card { background: #1e293b; box-shadow: none; }
+  #router th { color: #94a3b8; border-color: #334155; }
+  #router td { border-color: #273449; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: #22c55e; }
+  .dot.off { background: #64748b; }
+
+  /* invoice */
+  #invoice { background: #e9ecf1; padding: 26px; }
+  #invoice .paper { background: #fff; max-width: 760px; margin: 0 auto; padding: 44px 52px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  #invoice .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 34px; }
+  #invoice .logo { font-size: 22px; font-weight: 800; color: #0f766e; letter-spacing: .02em; }
+  #invoice .total { text-align: right; margin-top: 18px; font-size: 15px; line-height: 1.8; }
+  #invoice .total b { font-size: 20px; }
+
+  /* calendar */
+  #calendar { background: #fff; }
+  #calendar .bar { background: #4338ca; }
+  .week { display: grid; grid-template-columns: 70px repeat(5, 1fr); border-top: 1px solid #e3e7ee; }
+  .week > div { border-right: 1px solid #e9edf3; border-bottom: 1px solid #e9edf3; min-height: 86px; padding: 6px; font-size: 13px; }
+  .week .hd { min-height: 0; padding: 12px 10px; font-weight: 600; background: #f7f8fb; }
+  .week .tm { color: #7a8494; font-size: 12px; text-align: right; }
+  .ev { border-radius: 8px; padding: 7px 9px; color: #fff; font-weight: 600; font-size: 12.5px; line-height: 1.35; }
+  .ev small { display: block; font-weight: 400; opacity: .9; }
+  .c1 { background: #4f46e5; } .c2 { background: #0891b2; } .c3 { background: #d97706; } .c4 { background: #be185d; } .c5 { background: #15803d; }
+
+  /* error */
+  #error { background: #dfe5ee; display: none; align-items: center; justify-content: center; }
+  #error.on { display: flex; }
+  .dialog { width: 470px; background: #fff; border-radius: 10px; box-shadow: 0 18px 50px rgba(15,25,45,.35); overflow: hidden; }
+  .dialog .tt { padding: 12px 18px; font-size: 13px; background: #f3f5f8; border-bottom: 1px solid #e2e6ec; display: flex; }
+  .dialog .bd { padding: 22px 22px 8px; display: flex; gap: 16px; }
+  .dialog .ic { width: 42px; height: 42px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+  .dialog .ft { padding: 16px 22px 20px; display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* code */
+  #code { background: #1e1e2e; color: #cdd6f4; }
+  #code .tabs { display: flex; background: #181825; font-size: 13px; }
+  #code .tabs span { padding: 10px 18px; color: #7f849c; }
+  #code .tabs span.act { background: #1e1e2e; color: #cdd6f4; border-top: 2px solid #89b4fa; }
+  #code pre { margin: 0; padding: 18px 22px; font: 14.5px/1.7 Consolas, "Cascadia Mono", monospace; }
+  .k { color: #cba6f7; } .s { color: #a6e3a1; } .c { color: #6c7086; } .v { color: #f9e2af; } .f { color: #89b4fa; }
+  #code .term { border-top: 1px solid #313244; background: #11111b; }
+
+  /* account steps */
+  .acct { background: #f4f6fa; }
+  .acct .bar { background: #0f766e; }
+  .acct .wrap { display: grid; grid-template-columns: 230px 1fr; min-height: calc(100vh - 46px); }
+  .acct nav { background: #fff; border-right: 1px solid #e3e7ee; padding: 16px 10px; font-size: 14px; }
+  .acct nav div { padding: 10px 14px; border-radius: 8px; margin-bottom: 2px; }
+  .acct nav div.act { background: #e6f4f2; color: #0f766e; font-weight: 600; }
+  .acct main { padding: 26px 30px; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #eef1f5; font-size: 14.5px; }
+  .tg { width: 44px; height: 24px; border-radius: 99px; background: #cbd2dc; position: relative; }
+  .tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .tg.on { background: #0f766e; } .tg.on::after { left: 23px; }
+  .menu { position: absolute; top: 40px; right: 14px; width: 210px; background: #fff; color: #1c2430; border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,45,.28); padding: 6px; font-size: 14px; }
+  .menu div { padding: 9px 12px; border-radius: 6px; }
+  .menu div.hl { background: #e6f4f2; font-weight: 600; }
+  .toast { position: absolute; right: 26px; bottom: 24px; background: #14532d; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+
+  /* landing */
+  #landing { background: #fff; }
+  #landing .hero { padding: 70px 60px 80px; background: linear-gradient(135deg, #0ea5e9, #6366f1 60%, #a855f7); color: #fff; }
+  #landing .hero h1 { font-size: 46px; font-weight: 800; max-width: 640px; line-height: 1.12; }
+  #landing .hero p { font-size: 18px; max-width: 560px; margin: 18px 0 26px; opacity: .95; }
+  #landing .feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; padding: 46px 60px; }
+  #landing .feat .card { border: 1px solid #e6eaf1; box-shadow: none; }
+  #landing .feat .em { font-size: 30px; }
+  #landing .band { background: #f5f7fb; padding: 46px 60px; }
+  #landing .price { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 22px; }
+  #landing .price .card { text-align: center; }
+  #landing .price b { font-size: 34px; }
+  #landing footer { padding: 30px 60px; color: #6a7585; font-size: 13px; }
+
+  /* notes */
+  #notes { background: #fbfaf7; padding: 34px 44px; }
+  #notes h1 { font-size: 28px; margin-bottom: 6px; }
+  #notes li { margin: 9px 0; font-size: 15.5px; line-height: 1.5; }
+  #notes h3 { margin-top: 24px; font-size: 17px; color: #9a3412; }
+
+  /* monitor */
+  #monitor { background: #111827; color: #e5e7eb; }
+  #monitor .bar { background: #030712; }
+  #monitor .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 22px 26px; }
+  #monitor .card { background: #1f2937; box-shadow: none; }
+  #monitor .big { font-size: 34px; font-weight: 700; margin: 8px 0; }
+  .meter { height: 10px; border-radius: 99px; background: #374151; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: #22c55e; }
+  .meter i.w { background: #f59e0b; } .meter i.e { background: #ef4444; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin-top: 12px; }
+  .spark i { flex: 1; background: #60a5fa; border-radius: 2px 2px 0 0; }
+</style>
+</head>
+<body>
+
+<section id="sales">
+  <div class="bar"><b>Nordwind Analytics</b><span>Sales Dashboard</span><span>Q3 2026</span><span class="sp">Updated today 09:12</span></div>
+  <div class="wrap">
+    <div class="kpis">
+      <div class="card kpi"><small>Revenue</small><div>€ 482,300</div><span class="up">▲ 12.4 % vs Q2</span></div>
+      <div class="card kpi"><small>Orders</small><div>3,918</div><span class="up">▲ 6.1 %</span></div>
+      <div class="card kpi"><small>Average order</small><div>€ 123.10</div><span class="up">▲ 2.3 %</span></div>
+      <div class="card kpi"><small>Returns</small><div>2.8 %</div><span class="down">▼ 0.4 pts</span></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>Revenue by month</h3>
+        <div class="chart" style="margin-top:30px">
+          <div style="height:42%"><i>31k</i></div><div style="height:48%"><i>36k</i></div><div style="height:55%"><i>41k</i></div>
+          <div style="height:52%"><i>39k</i></div><div style="height:63%"><i>47k</i></div><div style="height:70%"><i>52k</i></div>
+          <div class="alt" style="height:78%"><i>58k</i></div><div class="alt" style="height:86%"><i>64k</i></div><div class="alt" style="height:96%"><i>71k</i></div>
+        </div>
+        <div class="months"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span></div>
+      </div>
+      <div class="card">
+        <h3>Top regions</h3>
+        <table style="margin-top:10px">
+          <tr><td>North</td><td style="text-align:right"><b>€ 171,400</b></td></tr>
+          <tr><td>West</td><td style="text-align:right"><b>€ 132,900</b></td></tr>
+          <tr><td>South</td><td style="text-align:right"><b>€ 104,200</b></td></tr>
+          <tr><td>East</td><td style="text-align:right"><b>€ 73,800</b></td></tr>
+        </table>
+        <p class="muted" style="font-size:13px;margin:16px 0 0">Forecast for Q4: € 520,000</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ticket">
+  <div class="bar"><b>Helpdesk</b><span>Tickets</span><span>Knowledge base</span><span class="sp">Signed in as Support Team</span></div>
+  <div class="wrap">
+    <div class="card">
+      <span class="pill" style="background:#fde8d4;color:#9a4a10">High priority</span>
+      <span class="pill" style="background:#e3ecfb;color:#1d4ed8">In progress</span>
+      <h2 style="margin-top:12px;font-size:23px">Ticket #4812 – VPN connection drops every few minutes</h2>
+      <div class="msg">
+        <b>Maria Keller</b> <span class="muted">· today 08:41</span><br>
+        Since the update on Monday my VPN connection drops every few minutes. The client shows
+        “Tunnel closed by gateway”. I am working from home and need the file server for the monthly report.
+      </div>
+      <div class="msg" style="border-color:#2563eb">
+        <b>Support Team</b> <span class="muted">· today 09:05</span><br>
+        Thank you. Please restart the VPN client and send us the log file. We have reset your session on gateway 10.20.0.1.
+      </div>
+      <div style="margin-top:20px;display:flex;gap:10px"><span class="btn">Reply</span><span class="btn ghost">Add note</span><span class="btn ghost">Close ticket</span></div>
+    </div>
+    <div class="card">
+      <h3>Requester</h3>
+      <div class="kv">
+        <span>Name</span><span>Maria Keller</span>
+        <span>E-mail</span><span>maria.keller@nordwind.example</span>
+        <span>Phone</span><span>+49 30 5550 0142</span>
+        <span>Device</span><span>NB-0417</span>
+        <span>IP address</span><span>192.168.10.42</span>
+        <span>Location</span><span>Home office</span>
+      </div>
+      <h3 style="margin-top:22px">Assigned to</h3>
+      <div class="kv"><span>Agent</span><span>Jonas Brandt</span><span>E-mail</span><span>jonas.brandt@nordwind.example</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="router">
+  <div class="bar"><b>Gateway GW-200</b><span>Network</span><span>Connected devices</span><span class="sp">Firmware 4.8.2</span></div>
+  <div class="wrap">
+    <div class="card">
+      <h3 style="margin-bottom:8px">Connected devices (6)</h3>
+      <table>
+        <tr><th>Device</th><th>IP address</th><th>MAC address</th><th>Connection</th><th>Traffic today</th></tr>
+        <tr><td><span class="dot"></span>Office-PC-01</td><td>192.168.10.21</td><td>3C:52:82:1A:9F:04</td><td>LAN 1 Gbit</td><td>4.2 GB</td></tr>
+        <tr><td><span class="dot"></span>NB-0417</td><td>192.168.10.42</td><td>A4:83:E7:55:20:BC</td><td>Wi-Fi 5 GHz</td><td>1.8 GB</td></tr>
+        <tr><td><span class="dot"></span>Printer-2F</td><td>192.168.10.60</td><td>00:1B:A9:7C:11:E2</td><td>LAN 100 Mbit</td><td>36 MB</td></tr>
+        <tr><td><span class="dot"></span>NAS-Backup</td><td>192.168.10.5</td><td>24:5E:BE:40:6D:17</td><td>LAN 1 Gbit</td><td>22.7 GB</td></tr>
+        <tr><td><span class="dot off"></span>Tablet-Meeting</td><td>192.168.10.77</td><td>F0:18:98:3B:C6:5A</td><td>Wi-Fi 2.4 GHz</td><td>0 MB</td></tr>
+        <tr><td><span class="dot"></span>Phone-Reception</td><td>192.168.10.90</td><td>B8:27:EB:92:0D:41</td><td>LAN 100 Mbit</td><td>210 MB</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="invoice">
+  <div class="paper">
+    <div class="head">
+      <div><div class="logo">NORDWIND SUPPLY</div><div class="muted" style="font-size:13px;margin-top:4px">Harbour Street 12 · 20457 Hamburg</div></div>
+      <div style="text-align:right"><h2>Invoice 2026-1184</h2><div class="muted" style="font-size:14px;margin-top:4px">Date 28 November 2026<br>Due 12 December 2026</div></div>
+    </div>
+    <p style="font-size:14.5px;line-height:1.6">Bill to<br><b>Atelier Lindgren</b><br>Mill Lane 4, 50667 Cologne</p>
+    <table style="margin-top:20px">
+      <tr><th>Item</th><th>Qty</th><th>Unit price</th><th style="text-align:right">Amount</th></tr>
+      <tr><td>Monitor arm, dual</td><td>4</td><td>€ 89.00</td><td style="text-align:right">€ 356.00</td></tr>
+      <tr><td>USB-C dock, 100 W</td><td>4</td><td>€ 129.00</td><td style="text-align:right">€ 516.00</td></tr>
+      <tr><td>Keyboard, wireless</td><td>6</td><td>€ 54.50</td><td style="text-align:right">€ 327.00</td></tr>
+      <tr><td>Delivery</td><td>1</td><td>€ 19.00</td><td style="text-align:right">€ 19.00</td></tr>
+    </table>
+    <div class="total">Subtotal € 1,218.00<br>VAT 19 % € 231.42<br><b>Total € 1,449.42</b></div>
+  </div>
+</section>
+
+<section id="calendar">
+  <div class="bar"><b>Team Calendar</b><span>Week 50 · 7 – 11 December 2026</span><span class="sp">Product team</span></div>
+  <div class="week">
+    <div class="hd"></div><div class="hd">Mon 7</div><div class="hd">Tue 8</div><div class="hd">Wed 9</div><div class="hd">Thu 10</div><div class="hd">Fri 11</div>
+    <div class="tm">09:00</div><div><div class="ev c1">Weekly planning<small>Room Elbe</small></div></div><div></div><div><div class="ev c2">Design review<small>Landing page</small></div></div><div></div><div><div class="ev c5">Release 1.2.0<small>Go / no-go</small></div></div>
+    <div class="tm">11:00</div><div></div><div><div class="ev c3">Customer call<small>Atelier Lindgren</small></div></div><div></div><div><div class="ev c1">Sprint demo<small>All hands</small></div></div><div></div>
+    <div class="tm">13:00</div><div><div class="ev c4">Lunch &amp; learn<small>Screenshots that explain</small></div></div><div></div><div><div class="ev c3">Support sync<small>Ticket backlog</small></div></div><div></div><div><div class="ev c2">Retrospective<small>Room Alster</small></div></div>
+    <div class="tm">15:00</div><div></div><div><div class="ev c5">Budget 2027<small>Finance</small></div></div><div></div><div><div class="ev c4">1:1<small>Jonas / Maria</small></div></div><div></div>
+    <div class="tm">17:00</div><div></div><div></div><div><div class="ev c1">Roadmap draft<small>Q1 topics</small></div></div><div></div><div></div>
+  </div>
+</section>
+
+<section id="error">
+  <div class="dialog">
+    <div class="tt">Cloud Sync<span style="margin-left:auto">✕</span></div>
+    <div class="bd"><div class="ic">!</div><div><h3 style="font-size:17px">Synchronisation failed</h3>
+      <p style="font-size:14px;line-height:1.55;margin:8px 0 0">The folder “Projects 2026” could not be synchronised. The network path was not found.<br><span class="muted">Error code 0x80070035</span></p></div></div>
+    <div class="ft"><span class="btn ghost">Details</span><span class="btn">Try again</span></div>
+  </div>
+</section>
+
+<section id="code">
+  <div class="tabs"><span class="act">deploy.ps1</span><span>settings.json</span><span>README.md</span></div>
+<pre><span class="c"># Deploys the web app to the staging server</span>
+<span class="k">param</span>([<span class="f">string</span>]<span class="v">$Target</span> = <span class="s">'staging'</span>, [<span class="f">switch</span>]<span class="v">$SkipTests</span>)
+
+<span class="v">$version</span> = <span class="f">Get-Content</span> <span class="s">'.\VERSION'</span>
+<span class="f">Write-Host</span> <span class="s">"Building version $version for $Target"</span>
+
+<span class="k">if</span> (-not <span class="v">$SkipTests</span>) {
+    <span class="f">Invoke-Tests</span> -Path <span class="s">'.\tests'</span> -FailFast
+}
+
+<span class="f">Copy-Item</span> <span class="s">'.\dist\*'</span> -Destination <span class="s">"\\web-$Target\site"</span> -Recurse -Force
+<span class="f">Restart-Service</span> -Name <span class="s">'WebHost'</span>
+<span class="f">Write-Host</span> <span class="s">'Deployment finished'</span> -ForegroundColor Green</pre>
+<pre class="term"><span class="c">PS C:\Projects\webapp&gt;</span> .\deploy.ps1 -Target staging
+Building version 2.4.1 for staging
+Tests passed: 148 of 148
+<span class="s">Deployment finished</span></pre>
+</section>
+
+<section id="acct1" class="acct" style="position:relative">
+  <div class="bar"><b>Nordwind Portal</b><span>Dashboard</span><span>Orders</span><span class="sp">Maria K. ▾</span></div>
+  <div class="menu"><div>Profile</div><div class="hl">Account settings</div><div>Help</div><div>Sign out</div></div>
+  <div class="wrap"><nav><div class="act">Overview</div><div>Orders</div><div>Invoices</div><div>Team</div></nav>
+    <main><h2>Welcome back, Maria</h2><p class="muted">3 open orders · 1 invoice due</p>
+      <div class="card" style="margin-top:18px;max-width:560px"><h3>Latest order</h3><p style="font-size:14.5px">Order 77120 · 4 monitor arms · shipped yesterday</p></div></main></div>
+</section>
+
+<section id="acct2" class="acct">
+  <div class="bar"><b>Nordwind Portal</b><span>Account settings</span><span class="sp">Maria K. ▾</span></div>
+  <div class="wrap"><nav><div>General</div><div>Security</div><div class="act">Notifications</div><div>Billing</div></nav>
+    <main><h2>Notifications</h2><p class="muted">Choose what we send you by e-mail.</p>
+      <div class="card" style="margin-top:18px;max-width:620px">
+        <div class="row"><span>Order confirmations</span><span class="tg on"></span></div>
+        <div class="row"><span>Shipping updates</span><span class="tg on"></span></div>
+        <div class="row"><span>Weekly summary</span><span class="tg"></span></div>
+        <div class="row" style="border:0"><span>Product news</span><span class="tg"></span></div>
+      </div>
+      <div style="margin-top:20px"><span class="btn">Save changes</span></div></main></div>
+</section>
+
+<section id="acct3" class="acct" style="position:relative">
+  <div class="bar"><b>Nordwind Portal</b><span>Account settings</span><span class="sp">Maria K. ▾</span></div>
+  <div class="wrap"><nav><div>General</div><div>Security</div><div class="act">Notifications</div><div>Billing</div></nav>
+    <main><h2>Notifications</h2><p class="muted">Choose what we send you by e-mail.</p>
+      <div class="card" style="margin-top:18px;max-width:620px">
+        <div class="row"><span>Order confirmations</span><span class="tg on"></span></div>
+        <div class="row"><span>Shipping updates</span><span class="tg on"></span></div>
+        <div class="row"><span>Weekly summary</span><span class="tg on"></span></div>
+        <div class="row" style="border:0"><span>Product news</span><span class="tg"></span></div>
+      </div>
+      <div style="margin-top:20px"><span class="btn">Save changes</span></div></main></div>
+  <div class="toast">✓ Settings saved</div>
+</section>
+
+<section id="landing">
+  <div class="hero"><h1>Brew better coffee at home</h1><p>Freshly roasted beans from small farms, delivered every two weeks. Pause or cancel at any time.</p><span class="btn" style="background:#fff;color:#4338ca">Start your subscription</span></div>
+  <div class="feat">
+    <div class="card"><div class="em">☕</div><h3>Roasted to order</h3><p class="muted">Every bag is roasted the day before it ships.</p></div>
+    <div class="card"><div class="em">🌱</div><h3>Direct trade</h3><p class="muted">We know every farm and pay above fair-trade prices.</p></div>
+    <div class="card"><div class="em">📦</div><h3>Flexible delivery</h3><p class="muted">Weekly, fortnightly or monthly. Change it with one click.</p></div>
+  </div>
+  <div class="band"><h2>How it works</h2>
+    <div class="feat" style="padding:22px 0 0">
+      <div class="card"><h3>1 · Choose your taste</h3><p class="muted">Fruity, chocolatey or classic.</p></div>
+      <div class="card"><h3>2 · Pick a rhythm</h3><p class="muted">From 250 g a month to 1 kg a week.</p></div>
+      <div class="card"><h3>3 · Enjoy</h3><p class="muted">Brewing guides come with every box.</p></div>
+    </div></div>
+  <div class="feat" style="display:block"><h2>Plans</h2>
+    <div class="price">
+      <div class="card"><h3>Solo</h3><b>€ 9</b><p class="muted">250 g every two weeks</p></div>
+      <div class="card" style="border-color:#6366f1"><h3>Duo</h3><b>€ 16</b><p class="muted">500 g every two weeks</p></div>
+      <div class="card"><h3>Office</h3><b>€ 29</b><p class="muted">1 kg every week</p></div>
+    </div></div>
+  <div class="band"><h2>What customers say</h2>
+    <div class="feat" style="padding:22px 0 0">
+      <div class="card"><p>“The best espresso I have made at home.”</p><p class="muted">Lena, Berlin</p></div>
+      <div class="card"><p>“Changing the delivery date takes ten seconds.”</p><p class="muted">Tom, Vienna</p></div>
+      <div class="card"><p>“Our office finally agrees on a coffee.”</p><p class="muted">Sara, Zurich</p></div>
+    </div></div>
+  <footer>Morning Roast · Example page for a design review</footer>
+</section>
+
+<section id="notes">
+  <h1>Release notes 2.4.1</h1><p class="muted">Web app · 9 December 2026</p>
+  <h3>New</h3><ul><li>Export any report as PDF or spreadsheet.</li><li>Dark mode follows the system setting.</li><li>Keyboard shortcuts for the most used actions.</li></ul>
+  <h3>Improved</h3><ul><li>The dashboard loads twice as fast.</li><li>Search finds customers by phone number.</li></ul>
+  <h3>Fixed</h3><ul><li>The date filter no longer forgets the selected year.</li><li>Uploads larger than 50 MB finish reliably.</li></ul>
+</section>
+
+<section id="monitor">
+  <div class="bar"><b>Server Monitor</b><span>web-staging</span><span class="sp">All systems operational</span></div>
+  <div class="grid">
+    <div class="card"><small>CPU</small><div class="big">34 %</div><div class="meter"><i style="width:34%"></i></div>
+      <div class="spark"><i style="height:30%"></i><i style="height:42%"></i><i style="height:38%"></i><i style="height:55%"></i><i style="height:47%"></i><i style="height:61%"></i><i style="height:40%"></i><i style="height:36%"></i><i style="height:52%"></i><i style="height:34%"></i></div></div>
+    <div class="card"><small>Memory</small><div class="big">11.2 / 16 GB</div><div class="meter"><i class="w" style="width:70%"></i></div>
+      <div class="spark"><i style="height:62%"></i><i style="height:64%"></i><i style="height:66%"></i><i style="height:65%"></i><i style="height:68%"></i><i style="height:70%"></i><i style="height:69%"></i><i style="height:71%"></i><i style="height:70%"></i><i style="height:70%"></i></div></div>
+    <div class="card"><small>Disk</small><div class="big">91 %</div><div class="meter"><i class="e" style="width:91%"></i></div>
+      <p style="font-size:13px;color:#fca5a5;margin:14px 0 0">Warning: less than 20 GB free on D:</p></div>
+    <div class="card" style="grid-column:span 3"><small>Services</small>
+      <table style="margin-top:6px;color:#e5e7eb"><tr><td><span class="dot"></span>WebHost</td><td>running</td><td>uptime 12 d 4 h</td></tr><tr><td><span class="dot"></span>Database</td><td>running</td><td>uptime 41 d 9 h</td></tr><tr><td><span class="dot off"></span>Mail relay</td><td>stopped</td><td>since 07:52</td></tr></table></div>
+  </div>
+</section>
+
+<script>
+  const show = () => { const id = location.hash.slice(1); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === id)); };
+  addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>

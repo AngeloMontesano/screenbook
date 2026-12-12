@@ -157,7 +157,7 @@
     'Erkennt den Text im Bild und verpixelt die gewählten Daten automatisch. Danach lässt sich jede Stelle einzeln anpassen oder mit Strg+Z zurücknehmen.':
       'Recognises the text in the image and pixelates the selected data automatically. Afterwards every spot can be adjusted or undone with Ctrl+Z.',
     'Finden und verpixeln': 'Find and pixelate', 'Ins Bild klicken: Der Farbwert wird als HEX kopiert.': 'Click into the image: the colour value is copied as HEX.',
-    'Als Zeichenfarbe verwenden': 'Use as drawing colour', 'Zuletzt': 'Recent',
+    'Als Zeichenfarbe verwenden': 'Use as drawing colour', 'HEX kopieren': 'Copy HEX', 'RGB kopieren': 'Copy RGB', 'Zuletzt': 'Recent',
     'Rahmen um den Text ziehen. Der erkannte Text landet sofort in der Zwischenablage und lässt sich hier noch korrigieren.':
       'Drag a frame around the text. The recognised text goes straight to the clipboard and can still be corrected here.',
     'Noch kein Bereich gewählt': 'No area selected yet', 'Ganzes Bild': 'Whole image',
