@@ -1,0 +1,10 @@
+# Build output: the exe is published as a release download, not kept in the repository.
+*.exe
+*.pdb
+src/app.ico.tmp
+
+# Editor and OS clutter
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini

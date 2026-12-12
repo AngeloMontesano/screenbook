@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Screenshot Dashboard</title>
+  <link rel="icon" href="favicon.ico" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="capture-menu">
+        <button class="capture-btn" id="btnCapture" title="Neue Aufnahme">&#x1F4F8; Aufnahme <span class="caret">&#x25BE;</span></button>
+        <div class="dropdown" id="captureMenu" hidden>
+          <button data-capture="region"><span class="ico">&#x2B1A;</span>Bereich<kbd data-hotkey="region"></kbd></button>
+          <button data-capture="window"><span class="ico">&#x1F5D4;</span>Fenster<kbd data-hotkey="window"></kbd></button>
+          <button data-capture="fullscreen"><span class="ico">&#x1F5B5;</span>Bildschirm<kbd data-hotkey="fullscreen"></kbd></button>
+          <button data-capture="scrolling"><span class="ico">&#x21F5;</span>Scrollendes Fenster<kbd data-hotkey="scrolling"></kbd></button>
+          <button data-capture="delayed"><span class="ico">&#x23F1;</span><span id="delayedLabel">Zeitverzögert</span><kbd data-hotkey="delayed"></kbd></button>
+          <button data-capture="text"><span class="ico">&#x1F524;</span>Text aufnehmen (OCR)<kbd data-hotkey="text"></kbd></button>
+          <button data-capture="clicks"><span class="ico">&#x1F5B1;</span>Klickfolge aufnehmen (Anleitung)<kbd data-hotkey="clicks"></kbd></button>
+          <button data-capture="gif"><span class="ico">&#x1F3AC;</span>Bildschirmvideo (GIF)<kbd data-hotkey="gif"></kbd></button>
+        </div>
+      </div>
+      <div class="search-wrapper">
+        <span class="search-icon">&#x1F50D;</span>
+        <input type="text" class="search-input" id="searchInput" placeholder="Titel, Text im Bild, Pfad suchen... (Strg+F)" />
+      </div>
+      <select class="toolbar-select" id="modeFilter">
+        <option value="">Alle Modi</option>
+      </select>
+      <div class="toolbar-sep"></div>
+      <button class="toolbar-btn" id="btnRefresh" title="Alle Quellen neu einlesen (F5)">&#x21BB; Aktualisieren</button>
+      <button class="toolbar-btn" id="btnOcrAll" title="Text in allen Screenshots ohne OCR erkennen">Text erkennen</button>
+      <div class="toolbar-spacer"></div>
+      <span id="countLabel" class="count-label"></span>
+      <button class="toolbar-btn icon-only" id="btnHelp" title="Hilfe und Info">?</button>
+      <button class="toolbar-btn icon-only" id="btnSettings" title="Einstellungen">&#x2699;</button>
+    </div>
+
+    <div class="sidebar" id="sidebar">
+      <div id="sidebarContent"></div>
+    </div>
+
+    <div class="main-content">
+      <div class="sort-bar">
+        <button class="sort-btn active" data-sort="date">Datum <span class="sort-arrow">&#x25BC;</span></button>
+        <button class="sort-btn" data-sort="name">Name</button>
+        <button class="sort-btn" data-sort="size">Größe</button>
+        <button class="sort-btn" data-sort="source">Quelle</button>
+        <div class="sort-spacer"></div>
+        <div class="view-toggle" id="viewToggle">
+          <button class="view-btn" data-view="grid" title="Kacheln"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></svg></button>
+          <button class="view-btn" data-view="list" title="Liste mit Details"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><rect x="1.5" y="2" width="3.5" height="3" rx=".8"/><rect x="6.5" y="2.7" width="8" height="1.6" rx=".8"/><rect x="1.5" y="6.5" width="3.5" height="3" rx=".8"/><rect x="6.5" y="7.2" width="8" height="1.6" rx=".8"/><rect x="1.5" y="11" width="3.5" height="3" rx=".8"/><rect x="6.5" y="11.7" width="8" height="1.6" rx=".8"/></svg></button>
+        </div>
+        <label class="size-slider" title="Bildgröße (Strg + Mausrad)">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>
+          <input type="range" id="cardSize" min="120" max="480" step="10" value="190">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><rect x="1" y="1" width="14" height="14" rx="2"/></svg>
+        </label>
+      </div>
+      <div class="thumb-grid" id="thumbGrid">
+        <div class="loading"><div class="spinner"></div> Screenshots werden geladen...</div>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="detailPanel">
+      <div class="detail-empty" id="detailEmpty">Screenshot auswählen, um Details zu sehen</div>
+      <div class="multi-select" id="multiSelect" style="display:none">
+        <div class="multi-count" id="multiCount"></div>
+        <div class="multi-thumbs" id="multiThumbs"></div>
+        <div class="detail-actions">
+          <button class="detail-btn primary-btn" id="btnGuide">Als Anleitung exportieren</button>
+          <button class="detail-btn" id="btnCombine" title="Mehrere Screenshots zu einem Bild zusammensetzen">Kombinieren</button>
+          <button class="detail-btn" id="btnMailMulti">Per Mail</button>
+          <button class="detail-btn" id="btnFavMulti">&#x2605; Favorit</button>
+          <button class="detail-btn" id="btnTagMulti">Tag hinzufügen</button>
+        </div>
+        <div class="detail-actions compact">
+          <button class="detail-btn danger-btn" id="btnDeleteMulti">In den Papierkorb</button>
+          <button class="detail-btn" id="btnClearSelection">Auswahl aufheben</button>
+        </div>
+        <p class="hint">Strg+Klick wählt einzelne Bilder, Umschalt+Klick einen Bereich, Strg+A alle. Entf löscht die Auswahl. Für eine Anleitung einfach die Schritte nacheinander markieren.</p>
+      </div>
+      <div id="detailContent" style="display:none">
+        <div class="detail-preview"><img id="previewImg" alt="" /></div>
+        <div class="detail-meta">
+          <div class="detail-row"><span class="detail-label">Titel</span><span class="detail-value title-val" id="dTitle"></span></div>
+          <div class="detail-row"><span class="detail-label">Zeit</span><span class="detail-value" id="dTime"></span></div>
+          <div class="detail-row" id="rowApp"><span class="detail-label">App</span><span class="detail-value" id="dApp"></span></div>
+          <div class="detail-row"><span class="detail-label">Quelle</span><span class="detail-value" id="dSource"></span></div>
+          <div class="detail-row" id="rowMode"><span class="detail-label">Modus</span><span class="detail-value" id="dMode"></span></div>
+          <div class="detail-row"><span class="detail-label">Größe</span><span class="detail-value" id="dSize"></span></div>
+          <div class="detail-row"><span class="detail-label">Datei</span><span class="detail-value file-val" id="dFile"></span></div>
+        </div>
+        <div class="detail-actions">
+          <button class="detail-btn primary-btn" id="btnEdit" title="Im Editor bearbeiten (Enter)">Bearbeiten</button>
+          <button class="detail-btn" id="btnCopyImage" title="Bild in die Zwischenablage">Bild kopieren</button>
+          <button class="detail-btn" id="btnMail" title="Neue Outlook-Mail mit diesem Bild">Per Mail</button>
+          <button class="detail-btn" id="btnPin" title="Als schwebendes Fenster anheften">Anheften</button>
+          <button class="detail-btn icon-del fav-btn" id="btnFav" title="Favorit">&#x2606;</button>
+          <button class="detail-btn danger-btn icon-del" id="btnDelete" title="In den Papierkorb (Entf)">&#x1F5D1;</button>
+        </div>
+        <div class="detail-actions compact secondary-actions">
+          <button class="detail-btn small" id="btnOpen">Öffnen</button>
+          <button class="detail-btn small" id="btnFolder">Im Ordner zeigen</button>
+          <button class="detail-btn small" id="btnCopyPath">Pfad kopieren</button>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-title">Tags</div>
+          <div class="tag-editor" id="tagEditor">
+            <div class="tag-chips" id="tagChips"></div>
+            <input type="text" class="tag-input" id="tagInput" list="tagList" placeholder="Tag hinzufügen + Enter" />
+            <datalist id="tagList"></datalist>
+          </div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-title">Notiz <span class="note-status" id="noteStatus"></span></div>
+          <textarea class="note-input" id="dNote" rows="3" placeholder="Notiz zu diesem Screenshot, z. B. Ticketnummer, Zweck, Kontext…"></textarea>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-title"><span class="dot" id="ocrDot" style="display:none"></span> Text im Bild (OCR)</div>
+          <div class="ocr-text-box" id="ocrText" style="display:none"></div>
+          <p id="noOcr" class="ocr-note">Noch kein Text erkannt</p>
+          <div class="detail-actions compact">
+            <button class="detail-btn" id="btnRunOcr">Text erkennen</button>
+            <button class="detail-btn" id="btnCopyOcr" style="display:none">Text kopieren</button>
+          </div>
+        </div>
+        <div class="detail-section" id="metaSection" style="display:none">
+          <div class="detail-section-title">Metadaten</div>
+          <div class="metadata-grid" id="metaGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <span id="statusText">Bereit</span>
+      <span id="ocrStatus"></span>
+    </div>
+  </div>
+
+  <div class="editor" id="editor" hidden></div>
+
+  <div class="modal-backdrop" id="guideModal" hidden>
+    <div class="modal guide-modal" role="dialog" aria-labelledby="guideTitleLabel">
+      <div class="modal-header">
+        <h2 id="guideTitleLabel">Anleitung exportieren</h2>
+        <button class="icon-btn" id="btnGuideClose" title="Schließen">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div style="flex:1"><div>Titel</div><input type="text" class="text-field" id="guideTitle" /></div>
+          <div><div>Format</div>
+            <select class="toolbar-select" id="guideFormat">
+              <option value="docx">Word (.docx)</option>
+              <option value="pdf">PDF</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">Reihenfolge mit den Pfeilen ändern. Der Text unter jedem Schritt wird auch als Notiz am Screenshot gespeichert.</p>
+        <div class="guide-steps" id="guideSteps"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="hint guide-target" id="guideTarget"></span>
+        <button class="detail-btn" id="btnGuideCancel">Abbrechen</button>
+        <button class="detail-btn primary-btn" id="btnGuideExport">Exportieren</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="combineModal" hidden>
+    <div class="modal combine-modal" role="dialog" aria-labelledby="combineTitle">
+      <div class="modal-header">
+        <h2 id="combineTitle">Bilder kombinieren</h2>
+        <button class="icon-btn" id="btnCombineClose" title="Schließen">&#x2715;</button>
+      </div>
+      <div class="modal-body combine-body">
+        <div class="combine-preview"><canvas id="combineCanvas"></canvas><div class="combine-size" id="combineSize"></div></div>
+        <div class="combine-options">
+          <label class="combine-label">Anordnung</label>
+          <div class="ed-seg combine-seg" id="combineLayout">
+            <button data-layout="row">Nebeneinander</button>
+            <button data-layout="column">Untereinander</button>
+            <button data-layout="grid">Raster</button>
+          </div>
+          <label class="combine-label">Abstand <span id="combineGapVal"></span></label>
+          <input type="range" id="combineGap" min="0" max="60" step="2">
+          <label class="combine-label">Hintergrund</label>
+          <div class="ed-seg combine-seg" id="combineBg">
+            <button data-bg="#ffffff">Weiß</button>
+            <button data-bg="#f0f2f5">Hellgrau</button>
+            <button data-bg="#1e1e2e">Dunkel</button>
+            <button data-bg="transparent">Transparent</button>
+          </div>
+          <label class="combine-check"><input type="checkbox" id="combineEqual"> Gleich groß machen</label>
+          <label class="combine-check"><input type="checkbox" id="combineNumbers"> Nummern einblenden</label>
+          <label class="combine-check"><input type="checkbox" id="combineBorder"> Rahmen um jedes Bild</label>
+          <label class="combine-label">Reihenfolge</label>
+          <div class="combine-order" id="combineOrder"></div>
+          <label class="combine-label" for="combineName">Titel</label>
+          <input type="text" class="note-input combine-name" id="combineName" maxlength="80">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <label class="combine-check combine-open"><input type="checkbox" id="combineOpenEditor"> danach im Editor öffnen</label>
+        <button class="detail-btn" id="btnCombineCopy">Kopieren</button>
+        <button class="detail-btn primary-btn" id="btnCombineSave">Als neues Bild speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal help-modal" role="dialog" aria-labelledby="helpTitle">
+      <div class="modal-header">
+        <h2 id="helpTitle">Hilfe und Info</h2>
+        <button class="icon-btn" id="btnHelpClose" title="Schließen">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="help-about">
+          <img src="/favicon.ico" alt="" width="48" height="48">
+          <div>
+            <div class="help-name">Screenshot Dashboard</div>
+            <div class="help-version" id="helpVersion"></div>
+            <div class="help-dev">Entwickelt von <b id="helpDeveloper">Angelo Montesano</b></div>
+          </div>
+        </div>
+
+        <h3 class="help-h">Tastenkürzel (überall in Windows)</h3>
+        <div class="help-keys" id="helpHotkeys"></div>
+
+        <h3 class="help-h">Im Editor</h3>
+        <div class="help-keys">
+          <span>Pfeil / Rechteck / Ellipse / Linie</span><kbd>A / R / E / L</kbd>
+          <span>Text / Nummer / Textmarker</span><kbd>T / N / H</kbd>
+          <span>Lupe / Verpixeln / Zuschneiden</span><kbd>Z / X / C</kbd>
+          <span>Sensible Daten / Text kopieren / Pipette</span><kbd>D / O / I</kbd>
+          <span>Rückgängig / Wiederholen</span><kbd>Strg + Z / Strg + Y</kbd>
+          <span>Speichern / Bild kopieren</span><kbd>Strg + S / Strg + C</kbd>
+          <span>Zoom / Einpassen</span><kbd>Strg + Mausrad / Strg + 0</kbd>
+          <span>Zurück zur Bibliothek</span><kbd>Esc</kbd>
+        </div>
+
+        <h3 class="help-h">Tipps</h3>
+        <ul class="help-tips">
+          <li><b>Esc</b> bricht jede laufende Aufnahme ab.</li>
+          <li>Bildgröße in der Bibliothek mit dem Regler oben rechts oder <b>Strg + Mausrad</b>; daneben Kacheln oder Liste.</li>
+          <li><b>Strg + Klick</b> und <b>Umschalt + Klick</b> wählen mehrere Bilder, <b>Entf</b> legt sie in den Papierkorb.</li>
+          <li><b>Doppelklick</b> öffnet ein Bild im Editor. Das Original bleibt gesichert und lässt sich wiederherstellen.</li>
+          <li>Bilder lassen sich direkt aus der Bibliothek nach Outlook, Teams oder in den Explorer <b>ziehen</b>.</li>
+          <li>Die Suche findet auch Text <b>in</b> den Bildern (OCR), Notizen und Tags.</li>
+          <li>Mit der <b>Klickfolge</b> entsteht aus mehreren Klicks eine Anleitung als Word oder PDF.</li>
+        </ul>
+
+        <h3 class="help-h">System</h3>
+        <div class="help-sys" id="helpSystem"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="detail-btn primary-btn" id="btnHelpOk">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Einstellungen</h2>
+        <button class="icon-btn" id="btnSettingsClose" title="Schließen">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <section class="settings-section">
+          <h3>Quellen</h3>
+          <div class="source-row">
+            <span class="source-icon">&#x1F4F7;</span>
+            <div class="source-main">
+              <div class="source-name">Greenshot</div>
+              <div class="source-path" id="setGreenshotDir"></div>
+            </div>
+            <button class="detail-btn small" id="btnPickGreenshot">Ändern...</button>
+            <label class="switch" title="Greenshot-Aufnahmen anzeigen"><input type="checkbox" id="setGreenshotEnabled" /><span></span></label>
+          </div>
+          <div id="folderList"></div>
+          <button class="detail-btn" id="btnAddFolder">+ Ordner hinzufügen...</button>
+          <p class="hint">PNG-, JPG-, BMP-, GIF- und TIFF-Dateien aus diesen Ordnern erscheinen in der Bibliothek. Dateien, die Greenshot schon kennt, werden nur einmal angezeigt.</p>
+        </section>
+
+        <section class="settings-section">
+          <h3>Aufnahme</h3>
+          <div class="source-row">
+            <span class="source-icon">&#x1F4F8;</span>
+            <div class="source-main">
+              <div class="source-name">Aufnahmen speichern in</div>
+              <div class="source-path" id="setCaptureFolder"></div>
+            </div>
+            <button class="detail-btn small" id="btnPickCapture">Ändern...</button>
+          </div>
+          <div class="setting-row">
+            <div>Dateiformat</div>
+            <select class="toolbar-select" id="setCaptureFormat">
+              <option value="png">PNG (verlustfrei)</option>
+              <option value="jpg">JPG (kleiner)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>Verzögerung für „Zeitverzögert“</div>
+            <select class="toolbar-select" id="setCaptureDelay">
+              <option value="3">3 Sekunden</option>
+              <option value="5">5 Sekunden</option>
+              <option value="10">10 Sekunden</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div><div>In die Zwischenablage kopieren</div><small>Jede Aufnahme liegt auch in der Zwischenablage, bereit zum Einfügen</small></div>
+            <label class="switch"><input type="checkbox" id="setCaptureClipboard" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div>Vorschau nach der Aufnahme zeigen</div><small>Kleine Karte mit Kopieren, Öffnen, Ordner und Löschen</small></div>
+            <label class="switch"><input type="checkbox" id="setCapturePreview" /><span></span></label>
+          </div>
+          <div class="hotkey-list" id="hotkeyList"></div>
+          <p class="hint">Tastenkürzel anklicken und neue Tastenkombination drücken. Rücktaste entfernt das Kürzel. Ein Kürzel, das schon ein anderes Programm (z. B. Greenshot) belegt, kann nicht registriert werden.</p>
+        </section>
+
+        <section class="settings-section">
+          <h3>Texterkennung (OCR)</h3>
+          <div class="setting-row">
+            <div><div>Text in neuen Screenshots automatisch erkennen</div><small id="ocrLangInfo"></small></div>
+            <label class="switch"><input type="checkbox" id="setAutoOcr" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div>Sprache</div><small>„Automatisch“ erkennt je Bild, ob der Text deutsch oder englisch ist. Gilt für neu erkannte Bilder.</small></div>
+            <select id="setOcrLanguage" class="toolbar-select"></select>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Backup</h3>
+          <div class="setting-row">
+            <div><div>Tägliches automatisches Backup</div><small>Einstellungen, OCR-Text und Greenshot-Datenbank als eine ZIP-Datei, nur wenn sich etwas geändert hat</small></div>
+            <label class="switch"><input type="checkbox" id="setBackupEnabled" /><span></span></label>
+          </div>
+          <div class="source-row">
+            <span class="source-icon">&#x1F4BE;</span>
+            <div class="source-main">
+              <div class="source-name">Backup-Ordner</div>
+              <div class="source-path" id="setBackupFolder"></div>
+            </div>
+            <button class="detail-btn small" id="btnPickBackup">Ändern...</button>
+          </div>
+          <div class="setting-row">
+            <div>Aufbewahren</div>
+            <select class="toolbar-select" id="setBackupKeep">
+              <option value="5">die letzten 5</option>
+              <option value="10">die letzten 10</option>
+              <option value="30">die letzten 30</option>
+              <option value="90">die letzten 90</option>
+            </select>
+          </div>
+          <div class="detail-actions compact">
+            <button class="detail-btn" id="btnBackupNow">Jetzt sichern</button>
+            <button class="detail-btn" id="btnBackupFolder">Backup-Ordner öffnen</button>
+          </div>
+          <div class="backup-list" id="backupList"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Aufräumen</h3>
+          <div class="setting-row">
+            <div><div>Alte Screenshots automatisch archivieren</div><small>Einmal am Tag. Favoriten bleiben, Notizen, Tags und OCR-Text ziehen mit um.</small></div>
+            <label class="switch"><input type="checkbox" id="setCleanupEnabled" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div>Archivieren nach</div>
+            <select class="toolbar-select" id="setCleanupDays">
+              <option value="30">30 Tagen</option>
+              <option value="60">60 Tagen</option>
+              <option value="90">90 Tagen</option>
+              <option value="180">6 Monaten</option>
+              <option value="365">1 Jahr</option>
+            </select>
+          </div>
+          <div class="source-row">
+            <span class="source-icon">&#x1F5C4;</span>
+            <div class="source-main">
+              <div class="source-name">Archiv-Ordner</div>
+              <div class="source-path" id="setCleanupFolder"></div>
+            </div>
+            <button class="detail-btn small" id="btnPickCleanup">Ändern...</button>
+          </div>
+          <div class="detail-actions compact">
+            <button class="detail-btn" id="btnCleanupNow">Jetzt aufräumen</button>
+            <span class="hint" id="cleanupInfo"></span>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Allgemein</h3>
+          <div class="setting-row">
+            <div><div>Mit Windows starten</div><small>Läuft im Infobereich der Taskleiste</small></div>
+            <label class="switch"><input type="checkbox" id="setStartWithWindows" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div><div>Fenster beim Windows-Start öffnen</div><small>Sonst wartet die App im Infobereich</small></div>
+            <label class="switch"><input type="checkbox" id="setOpenOnStart" /><span></span></label>
+          </div>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <button class="detail-btn" id="btnSettingsCancel">Abbrechen</button>
+        <button class="detail-btn primary-btn" id="btnSettingsSave">Speichern</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

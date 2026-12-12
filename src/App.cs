@@ -1,0 +1,799 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+[assembly: System.Reflection.AssemblyTitle("Screenshot Dashboard")]
+[assembly: System.Reflection.AssemblyProduct("Screenshot Dashboard")]
+[assembly: System.Reflection.AssemblyDescription("Screenshots aufnehmen, bearbeiten, durchsuchen und verwalten")]
+[assembly: System.Reflection.AssemblyCompany("Angelo Montesano")]
+[assembly: System.Reflection.AssemblyCopyright("© 2026 Angelo Montesano")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+
+namespace ScreenshotDashboard
+{
+    static class Program
+    {
+        [STAThread]
+        static int Main(string[] args)
+        {
+            if (args.Length == 2 && args[0] == "--export-icon")
+            {
+                File.WriteAllBytes(args[1], AppIcon.CreateIco());
+                return 0;
+            }
+
+            bool firstInstance;
+            using (var mutex = new Mutex(true, "ScreenshotDashboard.SingleInstance", out firstInstance))
+            {
+                if (!firstInstance)
+                {
+                    App.SignalRunningInstance();
+                    return 0;
+                }
+
+                TaskbarIdentity.ForProcess();
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.ThreadException += (s, e) => App.ReportError(e.Exception);
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => App.ReportError(e.ExceptionObject as Exception);
+
+                try
+                {
+                    Application.Run(new App(args.Contains("--tray")));
+                }
+                catch (Exception ex)
+                {
+                    App.ReportError(ex);
+                    return 1;
+                }
+                GC.KeepAlive(mutex);
+            }
+            return 0;
+        }
+    }
+
+    public sealed class SettingsRequest
+    {
+        public AppSettings Settings { get; set; }
+        public bool StartWithWindows { get; set; }
+    }
+
+    public sealed class App : ApplicationContext
+    {
+        public const string WindowTitle = "Screenshot Dashboard";
+        public const string Developer = "Angelo Montesano";
+
+        public static string VersionText
+        {
+            get
+            {
+                var v = typeof(App).Assembly.GetName().Version;
+                return v.Major + "." + v.Minor + "." + v.Build;
+            }
+        }
+
+        public Dictionary<string, object> AboutPayload()
+        {
+            string exe = Application.ExecutablePath;
+            return new Dictionary<string, object>
+            {
+                { "name", WindowTitle },
+                { "version", VersionText },
+                { "built", File.GetLastWriteTime(exe).ToString("dd.MM.yyyy HH:mm") },
+                { "developer", Developer },
+                { "exe", exe },
+                { "settingsFolder", Paths.Roaming },
+                { "dataFolder", Paths.Local },
+                { "runtime", ".NET Framework " + Environment.Version },
+                { "os", Environment.OSVersion.VersionString }
+            };
+        }
+
+        public readonly AppSettings Settings;
+        public readonly Library Library;
+        public readonly OcrIndex OcrIndex;
+        public readonly OcrService Ocr;
+        public readonly OcrWorker OcrWorker;
+        public readonly Server Server;
+        public readonly BackupService Backup;
+        public readonly CaptureLog CaptureLog = new CaptureLog();
+        public readonly CaptureService Capture;
+        public readonly EditStore Edits;
+        public readonly NoteStore Notes = new NoteStore();
+        public readonly CleanupService Cleanup;
+        public readonly DuplicateFinder Duplicates;
+
+        readonly HotkeyManager hotkeys;
+        Dictionary<string, string> hotkeyErrors = new Dictionary<string, string>();
+        readonly Control invoker;
+        readonly NotifyIcon tray;
+        readonly System.Windows.Forms.Timer tooltipTimer;
+        readonly object pendingLock = new object();
+        ToolStripMenuItem autoOcrItem, autostartItem;
+        string pendingAction;
+
+        public App(bool startedByWindows)
+        {
+            Directory.CreateDirectory(Paths.Roaming);
+            Directory.CreateDirectory(Paths.Local);
+
+            invoker = new Control();
+            invoker.CreateControl();
+
+            Settings = AppSettings.Load();
+            if (!File.Exists(Paths.Settings)) Settings.Save();
+            if (Autostart.IsEnabled()) Autostart.Set(true);
+            string exePath = Application.ExecutablePath;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { ShortcutRepair.Run(exePath); });
+
+            OcrIndex = new OcrIndex();
+            OcrIndex.Load(Settings.GreenshotDataDir);
+            Ocr = new OcrService();
+            Ocr.SetMode(Settings.OcrLanguage);
+            CaptureLog.Load();
+            Notes.Load();
+            Library = new Library { CaptureLog = CaptureLog };
+            Edits = new EditStore(this);
+            Library.IsEdited = Edits.IsEdited;
+            OcrWorker = new OcrWorker(Library, OcrIndex, Ocr) { AutoEnabled = Settings.AutoOcr };
+            Library.Changed += OcrWorker.Wake;
+
+            Server = new Server(this);
+            Server.Start();
+            File.WriteAllText(Paths.Instance, Json.Serialize(new Dictionary<string, object>
+            {
+                { "port", Server.Port }, { "token", Server.Token }
+            }));
+
+            Capture = new CaptureService(this);
+            hotkeys = new HotkeyManager();
+            hotkeys.Pressed += action => Capture.Start(action, true, false);
+
+            tray = CreateTray();
+            RegisterHotkeys(true);
+            Library.Configure(Settings);
+            OcrWorker.Start();
+            Backup = new BackupService(this);
+            Cleanup = new CleanupService(this);
+            Duplicates = new DuplicateFinder(this);
+
+            tooltipTimer = new System.Windows.Forms.Timer { Interval = 2000 };
+            tooltipTimer.Tick += delegate { UpdateTooltip(); };
+            tooltipTimer.Start();
+
+            if (!startedByWindows || Settings.OpenWindowOnStart) ShowWindow(null);
+        }
+
+        // --- Tray -------------------------------------------------------------
+
+        readonly Dictionary<string, ToolStripMenuItem> captureItems = new Dictionary<string, ToolStripMenuItem>();
+
+        NotifyIcon CreateTray()
+        {
+            var menu = new ContextMenuStrip();
+            var labels = new Dictionary<string, string>
+            {
+                { "region", "Bereich aufnehmen" }, { "window", "Fenster aufnehmen" }, { "fullscreen", "Bildschirm aufnehmen" },
+                { "scrolling", "Scrollendes Fenster aufnehmen" }, { "delayed", "Zeitverzögert aufnehmen" },
+                { "text", "Text aufnehmen (OCR)" }, { "clicks", "Klickfolge aufnehmen" }, { "gif", "Bildschirmvideo (GIF) aufnehmen" }
+            };
+            foreach (var kv in labels)
+            {
+                string mode = kv.Key;
+                var item = new ToolStripMenuItem(kv.Value, null, delegate { StartCapture(mode, false); });
+                captureItems[mode] = item;
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new ToolStripSeparator());
+
+            var open = new ToolStripMenuItem("Dashboard öffnen", null, delegate { ShowWindow(null); });
+            open.Font = new Font(open.Font, FontStyle.Bold);
+            menu.Items.Add(open);
+            menu.Items.Add(new ToolStripMenuItem("Einstellungen...", null, delegate { ShowWindow("settings"); }));
+            menu.Items.Add(new ToolStripMenuItem("Hilfe und Info", null, delegate { ShowWindow("help"); }));
+            menu.Items.Add(new ToolStripMenuItem("Quellen neu einlesen", null, delegate { Library.RequestScan(0); }));
+            menu.Items.Add(new ToolStripMenuItem("Jetzt sichern (Backup)", null, delegate { BackupFromTray(); }));
+            menu.Items.Add(new ToolStripSeparator());
+            autoOcrItem = new ToolStripMenuItem("Text automatisch erkennen (OCR)", null, delegate { SetAutoOcr(!Settings.AutoOcr); });
+            menu.Items.Add(autoOcrItem);
+            autostartItem = new ToolStripMenuItem("Mit Windows starten", null, delegate { Autostart.Set(!Autostart.IsEnabled()); });
+            menu.Items.Add(autostartItem);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(new ToolStripMenuItem("Beenden", null, delegate { ExitApp(); }));
+            menu.Opening += delegate
+            {
+                captureItems["clicks"].Text = clickRecorder != null && clickRecorder.Running ? "Klickfolge beenden" : "Klickfolge aufnehmen";
+                captureItems["gif"].Text = Capture.GifRunning ? "GIF-Aufnahme beenden" : "Bildschirmvideo (GIF) aufnehmen";
+                autoOcrItem.Checked = Settings.AutoOcr;
+                autostartItem.Checked = Autostart.IsEnabled();
+            };
+
+            var icon = new NotifyIcon
+            {
+                Icon = AppIcon.ForTray(),
+                Text = WindowTitle,
+                ContextMenuStrip = menu,
+                Visible = true
+            };
+            icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowWindow(null); };
+            return icon;
+        }
+
+        // Tray menu clicks happen on the UI thread; the menu must close before the screen is frozen.
+        public void StartCapture(string mode, bool fromDashboard)
+        {
+            if (Array.IndexOf(CaptureService.Modes, mode) < 0) throw new ArgumentException("Unbekannter Aufnahmemodus");
+            invoker.BeginInvoke(new Action(async () =>
+            {
+                await System.Threading.Tasks.Task.Delay(fromDashboard ? 0 : 250);
+                Capture.Start(mode, false, fromDashboard);
+            }));
+        }
+
+        void RegisterHotkeys(bool notifyConflicts)
+        {
+            Dictionary<string, string> map;
+            lock (Settings) map = new Dictionary<string, string>(Settings.Hotkeys);
+            hotkeyErrors = hotkeys.Register(map);
+            foreach (var kv in captureItems)
+            {
+                string combo;
+                map.TryGetValue(kv.Key, out combo);
+                kv.Value.ShortcutKeyDisplayString = string.IsNullOrEmpty(combo) ? "" :
+                    GermanKeys(combo) + (hotkeyErrors.ContainsKey(kv.Key) ? " (belegt)" : "");
+            }
+            if (notifyConflicts && hotkeyErrors.Count > 0)
+                Notify("Einige Aufnahme-Tastenkürzel sind schon von einem anderen Programm belegt (z. B. Greenshot). " +
+                       "In den Einstellungen ändern oder die Kürzel im anderen Programm abschalten.", false);
+        }
+
+        static string GermanKeys(string combo)
+        {
+            return combo.Replace("PrintScreen", "Druck").Replace("Ctrl", "Strg").Replace("Shift", "Umschalt").Replace("+", " + ");
+        }
+
+        ClickRecorder clickRecorder;
+
+        // Runs on the UI thread. Starting while a recording runs finishes it (same hotkey / menu entry).
+        public void ToggleClickRecording()
+        {
+            if (clickRecorder != null && clickRecorder.Running)
+            {
+                clickRecorder.Finish();
+                return;
+            }
+            var recorder = new ClickRecorder(this);
+            try
+            {
+                recorder.Start();
+                clickRecorder = recorder;
+            }
+            catch (Exception ex)
+            {
+                Errors.Log(ex, "Click recording");
+                Notify(Errors.Message(ex), true);
+            }
+        }
+
+        internal void ClickRecordingEnded(ClickRecorder recorder)
+        {
+            if (clickRecorder == recorder) clickRecorder = null;
+        }
+
+        // A moved file gets a new id (it is derived from the path); carry all user data over.
+        public void Rekey(Shot shot, string newPath)
+        {
+            string newId = Library.IdForPath(newPath);
+            OcrIndex.Rename(shot.Id, newId);
+            Notes.Rename(shot.Id, newId);
+            CaptureLog.Move(shot.FilePath, newPath);
+            try { Edits.Rename(shot.Id, newId); } catch (Exception ex) { Errors.Log(ex, "Moving edit data"); }
+        }
+
+        // Runs on the UI thread and waits; COM automation and windows must live there.
+        public void OnUi(Action action)
+        {
+            invoker.Invoke(action);
+        }
+
+        public void SuspendHotkeys(bool suspend)
+        {
+            invoker.Invoke(new Action(() =>
+            {
+                if (suspend) hotkeys.Register(new Dictionary<string, string>());
+                else RegisterHotkeys(false);
+            }));
+        }
+
+        public void Notify(string message, bool error)
+        {
+            if (tray == null) return;
+            tray.ShowBalloonTip(error ? 6000 : 5000, WindowTitle, message, error ? ToolTipIcon.Error : ToolTipIcon.Info);
+        }
+
+        // Captures must show up in the library, so their folder has to be a source.
+        public void EnsureFolderSource(string folder)
+        {
+            string full = Path.GetFullPath(folder).TrimEnd('\\');
+            lock (Settings)
+            {
+                foreach (var f in Settings.Folders)
+                {
+                    string root = Path.GetFullPath(f.Path).TrimEnd('\\');
+                    bool covered = string.Equals(root, full, StringComparison.OrdinalIgnoreCase) ||
+                        (f.Recursive && full.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase));
+                    if (covered)
+                    {
+                        if (f.Enabled) return;
+                        f.Enabled = true;
+                        Settings.Save();
+                        Library.Configure(Settings);
+                        return;
+                    }
+                }
+                Settings.Folders.Add(new FolderSource { Path = folder });
+                Settings.Normalize();
+                Settings.Save();
+            }
+            Library.Configure(Settings);
+        }
+
+        void UpdateTooltip()
+        {
+            string text = WindowTitle + "\n" + Library.Snapshot().Count + " Screenshots";
+            if (OcrWorker.Running) text += "\nTexterkennung " + OcrWorker.Done + "/" + OcrWorker.Total;
+            else if (Library.Scanning) text += "\nQuellen werden eingelesen...";
+            tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;
+        }
+
+        void SetAutoOcr(bool enabled)
+        {
+            lock (Settings)
+            {
+                Settings.AutoOcr = enabled;
+                Settings.Save();
+            }
+            OcrWorker.AutoEnabled = enabled;
+            OcrWorker.Wake();
+        }
+
+        void ExitApp()
+        {
+            tooltipTimer.Stop();
+            hotkeys.Dispose();
+            tray.Visible = false;
+            tray.Dispose();
+            OcrWorker.Stop();
+            OcrIndex.Flush();
+            Server.Stop();
+            IntPtr window = Native.FindAppWindow(WindowTitle);
+            if (window != IntPtr.Zero) Native.Close(window);
+            try { File.Delete(Paths.Instance); } catch { }
+            ExitThread();
+        }
+
+        // --- Window -----------------------------------------------------------
+
+        public void ShowWindow(string action)
+        {
+            if (action != null) lock (pendingLock) pendingAction = action;
+            invoker.BeginInvoke(new Action(OpenOrFocusWindow));
+        }
+
+        void OpenOrFocusWindow()
+        {
+            IntPtr existing = Native.FindAppWindow(WindowTitle);
+            if (existing != IntPtr.Zero)
+            {
+                TaskbarIdentity.Apply(existing, Application.ExecutablePath, WindowTitle);
+                Native.Focus(existing);
+                return;
+            }
+            WatchForNewWindow();
+
+            string url = Server.BaseUrl + "?t=" + Server.Token;
+            string edge = FindEdge();
+            try
+            {
+                if (edge == null)
+                {
+                    Process.Start(url);
+                    return;
+                }
+                Directory.CreateDirectory(Paths.EdgeProfile);
+                Process.Start(new ProcessStartInfo(edge,
+                    "--app=\"" + url + "\" --user-data-dir=\"" + Paths.EdgeProfile + "\" " +
+                    "--window-size=1320,860 --no-first-run --no-default-browser-check")
+                { UseShellExecute = false });
+            }
+            catch (Exception ex) { ReportError(ex); }
+        }
+
+        // Edge needs a moment to create the window; give it our taskbar identity as soon as it shows up.
+        void WatchForNewWindow()
+        {
+            int tries = 0;
+            var timer = new System.Windows.Forms.Timer { Interval = 150 };
+            timer.Tick += delegate
+            {
+                IntPtr hwnd = Native.FindAppWindow(WindowTitle);
+                if (hwnd != IntPtr.Zero) TaskbarIdentity.Apply(hwnd, Application.ExecutablePath, WindowTitle);
+                if (hwnd != IntPtr.Zero || ++tries > 100)
+                {
+                    timer.Stop();
+                    timer.Dispose();
+                }
+            };
+            timer.Start();
+        }
+
+        static string FindEdge()
+        {
+            var candidates = new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            };
+            foreach (string root in candidates)
+            {
+                if (string.IsNullOrEmpty(root)) continue;
+                string path = Path.Combine(root, "Microsoft", "Edge", "Application", "msedge.exe");
+                if (File.Exists(path)) return path;
+            }
+            return null;
+        }
+
+        public string PickFolder(string initial)
+        {
+            IntPtr owner = Native.FindAppWindow(WindowTitle);
+            return (string)invoker.Invoke(new Func<string>(() => FolderPicker.Show(owner, initial)));
+        }
+
+        // --- API payloads -----------------------------------------------------
+
+        public object LibraryPayload()
+        {
+            var shots = Library.Snapshot();
+            var entries = new List<Dictionary<string, object>>(shots.Count);
+            foreach (var s in shots)
+            {
+                entries.Add(new Dictionary<string, object>
+                {
+                    { "id", s.Id },
+                    { "source", s.Source },
+                    { "sourceName", s.SourceName },
+                    { "captureTime", s.CaptureTime == DateTime.MinValue ? "" : s.CaptureTime.ToString("yyyy-MM-dd'T'HH:mm:ss") },
+                    { "filePath", s.FilePath },
+                    { "title", s.Title },
+                    { "captureMode", s.CaptureMode },
+                    { "width", s.Width },
+                    { "height", s.Height },
+                    { "fileSizeBytes", s.FileSizeBytes },
+                    { "metaData", s.MetaData },
+                    { "edited", Edits.IsEdited(s.Id) },
+                    { "note", Notes.Get(s.Id) },
+                    { "fav", Notes.IsFavorite(s.Id) },
+                    { "tags", Notes.Tags(s.Id) },
+                    { "rev", Edits.Revision(s.Id) }
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                { "entries", entries }, { "sources", Library.Sources() }, { "version", Library.Version }
+            };
+        }
+
+        public object StatePayload()
+        {
+            string action;
+            lock (pendingLock)
+            {
+                action = pendingAction;
+                pendingAction = null;
+            }
+            return new Dictionary<string, object>
+            {
+                { "version", Library.Version },
+                { "ocrVersion", OcrIndex.Version },
+                { "scanning", Library.Scanning },
+                { "pendingAction", action },
+                { "ocr", new Dictionary<string, object>
+                    {
+                        { "running", OcrWorker.Running },
+                        { "done", OcrWorker.Done },
+                        { "total", OcrWorker.Total },
+                        { "failures", OcrWorker.Failures },
+                        { "current", OcrWorker.Current },
+                        { "auto", OcrWorker.AutoEnabled },
+                        { "available", Ocr.IsAvailable },
+                        { "language", Ocr.Language },
+                        { "error", Ocr.Error }
+                    }
+                }
+            };
+        }
+
+        public object SettingsPayload()
+        {
+            lock (Settings)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "settings", Settings },
+                    { "startWithWindows", Autostart.IsEnabled() },
+                    { "ocrLanguage", Ocr.Language },
+                    { "ocrLanguages", Ocr.Languages.Select(l => new Dictionary<string, object> { { "tag", l.Key }, { "name", l.Value } }).ToList() },
+                    { "ocrError", Ocr.Error },
+                    { "defaultGreenshotDir", Paths.DefaultGreenshotDir },
+                    { "hotkeyErrors", hotkeyErrors }
+                };
+            }
+        }
+
+        public void SaveSettings(string body)
+        {
+            var request = Json.Deserialize<SettingsRequest>(body);
+            if (request == null || request.Settings == null) throw new ArgumentException("Ungültige Einstellungen");
+            ApplySettings(request.Settings, request.StartWithWindows);
+        }
+
+        public void ApplySettings(AppSettings incoming, bool? startWithWindows)
+        {
+            incoming.Normalize();
+            lock (Settings)
+            {
+                Settings.GreenshotEnabled = incoming.GreenshotEnabled;
+                Settings.GreenshotDataDir = incoming.GreenshotDataDir;
+                Settings.Folders = incoming.Folders;
+                Settings.AutoOcr = incoming.AutoOcr;
+                Settings.OcrLanguage = incoming.OcrLanguage;
+                Settings.OpenWindowOnStart = incoming.OpenWindowOnStart;
+                Settings.BackupEnabled = incoming.BackupEnabled;
+                Settings.BackupFolder = incoming.BackupFolder;
+                Settings.BackupKeep = incoming.BackupKeep;
+                Settings.CaptureFolder = incoming.CaptureFolder;
+                Settings.CaptureFormat = incoming.CaptureFormat;
+                Settings.CaptureToClipboard = incoming.CaptureToClipboard;
+                Settings.CapturePreview = incoming.CapturePreview;
+                Settings.CaptureDelay = incoming.CaptureDelay;
+                Settings.Hotkeys = incoming.Hotkeys;
+                Settings.CleanupEnabled = incoming.CleanupEnabled;
+                Settings.CleanupDays = incoming.CleanupDays;
+                Settings.CleanupFolder = incoming.CleanupFolder;
+                Settings.Save();
+            }
+            invoker.Invoke(new Action(() => RegisterHotkeys(false)));
+            if (startWithWindows.HasValue) Autostart.Set(startWithWindows.Value);
+            OcrWorker.AutoEnabled = Settings.AutoOcr;
+            Ocr.SetMode(Settings.OcrLanguage);
+            OcrWorker.Wake();
+            Library.Configure(Settings);
+        }
+
+        void BackupFromTray()
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    var info = Backup.Create("manual");
+                    tray.ShowBalloonTip(3000, WindowTitle, "Backup gespeichert: " + info["name"], ToolTipIcon.Info);
+                }
+                catch (Exception ex)
+                {
+                    Errors.Log(ex, "Backup");
+                    tray.ShowBalloonTip(5000, WindowTitle, "Backup fehlgeschlagen: " + Errors.Message(ex), ToolTipIcon.Error);
+                }
+            });
+        }
+
+        // --- Errors / second instance -------------------------------------------
+
+        public static void ReportError(Exception ex)
+        {
+            Errors.Log(ex);
+            MessageBox.Show(ex == null ? "Unbekannter Fehler" : Errors.Message(ex), WindowTitle,
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        public static void SignalRunningInstance()
+        {
+            try
+            {
+                var info = Json.Parse(File.ReadAllText(Paths.Instance)) as Dictionary<string, object>;
+                using (var client = new WebClient())
+                {
+                    client.Proxy = null;
+                    client.Headers["X-Token"] = Json.Str(info, "token");
+                    client.Headers[HttpRequestHeader.ContentType] = "application/json";
+                    client.UploadString("http://localhost:" + Json.Num(info, "port") + "/api/show_window", "{}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Errors.Log(ex, "Signal running instance");
+                MessageBox.Show("Screenshot Dashboard läuft bereits. Das Symbol ist im Infobereich der Taskleiste.",
+                    WindowTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+    }
+
+    static class Autostart
+    {
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string ValueName = "ScreenshotDashboard";
+
+        public static bool IsEnabled()
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(RunKey))
+                return key != null && key.GetValue(ValueName) != null;
+        }
+
+        public static void Set(bool enabled)
+        {
+            using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
+            {
+                if (enabled) key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\" --tray");
+                else if (key.GetValue(ValueName) != null) key.DeleteValue(ValueName, false);
+            }
+        }
+    }
+
+    static class AppIcon
+    {
+        static readonly Color GradientStart = Color.FromArgb(124, 92, 255);
+        static readonly Color GradientEnd = Color.FromArgb(14, 165, 233);
+
+        // Viewfinder corners around a small picture: reads as "screenshot" down to 16 px.
+        public static Bitmap Draw(int size)
+        {
+            var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.Clear(Color.Transparent);
+                float s = size;
+                bool tiny = size <= 20;
+
+                var bg = new RectangleF(s * 0.02f, s * 0.02f, s * 0.96f, s * 0.96f);
+                using (var path = RoundedRect(bg, s * 0.24f))
+                {
+                    using (var brush = new LinearGradientBrush(bg, GradientStart, GradientEnd, 45f))
+                        g.FillPath(brush, path);
+                    if (!tiny)
+                    {
+                        var shine = new RectangleF(bg.X, bg.Y, bg.Width, bg.Height * 0.55f);
+                        // Brush rect extends past the fill so the gradient does not wrap back at the bottom edge.
+                        var brushRect = new RectangleF(shine.X, shine.Y - 1, shine.Width, shine.Height + 4);
+                        using (var brush = new LinearGradientBrush(brushRect, Color.FromArgb(60, Color.White), Color.FromArgb(0, Color.White), 90f))
+                        {
+                            g.SetClip(path);
+                            g.FillRectangle(brush, shine);
+                            g.ResetClip();
+                        }
+                    }
+                }
+
+                // Corner brackets
+                float inset = s * (tiny ? 0.2f : 0.19f);
+                float arm = s * (tiny ? 0.22f : 0.19f);
+                float far = s - inset;
+                using (var pen = new Pen(Color.White, Math.Max(1.6f, s * (tiny ? 0.1f : 0.075f))))
+                {
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    pen.LineJoin = LineJoin.Round;
+                    g.DrawLines(pen, new[] { new PointF(inset, inset + arm), new PointF(inset, inset), new PointF(inset + arm, inset) });
+                    g.DrawLines(pen, new[] { new PointF(far - arm, inset), new PointF(far, inset), new PointF(far, inset + arm) });
+                    g.DrawLines(pen, new[] { new PointF(far, far - arm), new PointF(far, far), new PointF(far - arm, far) });
+                    g.DrawLines(pen, new[] { new PointF(inset + arm, far), new PointF(inset, far), new PointF(inset, far - arm) });
+                }
+
+                if (tiny)
+                {
+                    using (var white = new SolidBrush(Color.White))
+                        g.FillEllipse(white, s * 0.38f, s * 0.38f, s * 0.24f, s * 0.24f);
+                    return bmp;
+                }
+
+                // Picture card in the middle
+                var card = new RectangleF(s * 0.32f, s * 0.35f, s * 0.36f, s * 0.3f);
+                if (size >= 48)
+                {
+                    var shadow = new RectangleF(card.X, card.Y + s * 0.02f, card.Width, card.Height);
+                    using (var path = RoundedRect(shadow, s * 0.05f))
+                    using (var brush = new SolidBrush(Color.FromArgb(45, 20, 20, 60)))
+                        g.FillPath(brush, path);
+                }
+                using (var path = RoundedRect(card, s * 0.05f))
+                using (var white = new SolidBrush(Color.White))
+                    g.FillPath(white, path);
+
+                using (var brush = new LinearGradientBrush(card, GradientStart, GradientEnd, 45f))
+                {
+                    g.FillEllipse(brush, card.X + card.Width * 0.62f, card.Y + card.Height * 0.16f,
+                        card.Width * 0.2f, card.Width * 0.2f);
+                    g.FillPolygon(brush, new[]
+                    {
+                        new PointF(card.X + card.Width * 0.1f, card.Bottom - card.Height * 0.14f),
+                        new PointF(card.X + card.Width * 0.38f, card.Y + card.Height * 0.38f),
+                        new PointF(card.X + card.Width * 0.56f, card.Y + card.Height * 0.62f),
+                        new PointF(card.X + card.Width * 0.68f, card.Y + card.Height * 0.5f),
+                        new PointF(card.Right - card.Width * 0.1f, card.Bottom - card.Height * 0.14f)
+                    });
+                }
+            }
+            return bmp;
+        }
+
+        static GraphicsPath RoundedRect(RectangleF r, float radius)
+        {
+            float d = radius * 2;
+            var path = new GraphicsPath();
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        public static Icon ForTray()
+        {
+            int size = SystemInformation.SmallIconSize.Width;
+            using (var bmp = Draw(Math.Max(16, size)))
+                return Icon.FromHandle(bmp.GetHicon());
+        }
+
+        // ICO with PNG-compressed frames (supported by Windows Vista and later).
+        public static byte[] CreateIco()
+        {
+            int[] sizes = { 16, 20, 24, 32, 40, 48, 64, 256 };
+            var frames = new List<byte[]>();
+            foreach (int size in sizes)
+                using (var bmp = Draw(size))
+                using (var ms = new MemoryStream())
+                {
+                    bmp.Save(ms, ImageFormat.Png);
+                    frames.Add(ms.ToArray());
+                }
+
+            using (var ms = new MemoryStream())
+            using (var w = new BinaryWriter(ms))
+            {
+                w.Write((short)0);
+                w.Write((short)1);
+                w.Write((short)sizes.Length);
+                int offset = 6 + 16 * sizes.Length;
+                for (int i = 0; i < sizes.Length; i++)
+                {
+                    byte dim = (byte)(sizes[i] >= 256 ? 0 : sizes[i]);
+                    w.Write(dim);
+                    w.Write(dim);
+                    w.Write((byte)0);
+                    w.Write((byte)0);
+                    w.Write((short)1);
+                    w.Write((short)32);
+                    w.Write(frames[i].Length);
+                    w.Write(offset);
+                    offset += frames[i].Length;
+                }
+                foreach (var frame in frames) w.Write(frame);
+                w.Flush();
+                return ms.ToArray();
+            }
+        }
+    }
+}
