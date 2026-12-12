@@ -2,9 +2,11 @@
 # in the documentation are taken from it (shoot.ps1). The normal Screenbook and its data are not touched.
 #   -Work   folder for the instance's data, a copy of the exe and the results
 #   -Lang   interface language of the instance, de or en
+#   -Desktop  for desk.ps1: capture shortcuts on keys no keyboard has, and captures do not go to the clipboard
 param(
     [string]$Work = (Join-Path $env:TEMP 'screenbook-doc-shots'),
-    [ValidateSet('de', 'en')][string]$Lang = 'de'
+    [ValidateSet('de', 'en')][string]$Lang = 'de',
+    [switch]$Desktop
 )
 . (Join-Path $PSScriptRoot 'cdp.ps1')
 
@@ -77,6 +79,11 @@ $settings = @{
     CleanupEnabled = $false; CleanupDays = 90; CleanupFolder = (Join-Path (Split-Path $demo) 'Screenshots-Archiv')
     Language = $Lang; AutoUpdateCheck = $true
 }
+if ($Desktop) {
+    $settings.CaptureToClipboard = $false
+    $settings.AutoUpdateCheck = $false   # no "update available" notification in the pictures
+    $settings.Hotkeys = @{ region = 'Ctrl+Alt+Shift+F13'; text = 'Ctrl+Alt+Shift+F14'; scrolling = 'Ctrl+Alt+Shift+F15'; gif = 'Ctrl+Alt+Shift+F16'; clicks = 'Ctrl+Alt+Shift+F17'; window = ''; fullscreen = ''; delayed = '' }
+}
 [IO.File]::WriteAllText((Join-Path $data 'Roaming\settings.json'), (ConvertTo-Json $settings -Depth 5), $utf8)
 [IO.File]::WriteAllText((Join-Path $data 'Roaming\captures.json'), (ConvertTo-Json $captures -Depth 5), $utf8)
 
@@ -113,7 +120,7 @@ foreach ($s in $shots) {
 }
 
 $url = "http://localhost:$($instance.port)/?t=$($instance.token)"
-[IO.File]::WriteAllText($state, (ConvertTo-Json @{ pid = $proc.Id; url = $url; lang = $Lang; demo = $demo }), $utf8)
+[IO.File]::WriteAllText($state, (ConvertTo-Json @{ pid = $proc.Id; url = $url; lang = $Lang; demo = $demo; desktop = [bool]$Desktop }), $utf8)
 $summary = "pid=$($proc.Id) entries=$($library.entries.Count) ocrTexts=$(@($ocr.PSObject.Properties).Count) ocrAvailable=$($st.ocr.available) ocrError=$($st.ocr.error) lang=$Lang`r`nurl=$url"
 [IO.File]::WriteAllText((Join-Path $Work 'start.log'), $summary, $utf8)
 Write-Host $summary

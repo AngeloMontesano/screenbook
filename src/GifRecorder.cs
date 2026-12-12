@@ -492,7 +492,7 @@ namespace ScreenshotDashboard
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            try { SetWindowDisplayAffinity(Handle, 0x11); } catch { }
+            if (!Paths.Separate) try { SetWindowDisplayAffinity(Handle, 0x11); } catch { } // visible in the documentation pictures
         }
     }
 
@@ -524,11 +524,15 @@ namespace ScreenshotDashboard
             cancel.Click += delegate { recorder.Stop(false); };
             Controls.AddRange(new Control[] { dot, status, pause, finish, cancel });
 
+            FitToScaling();
             // Above the area if there is room, else below, else inside the top edge.
             var a = recorder.Area;
             var screen = Screen.FromRectangle(a).WorkingArea;
             int x = Math.Max(screen.X, Math.Min(screen.Right - Width, a.X + (a.Width - Width) / 2));
-            int y = a.Y - Height - 10;
+            // For the documentation pictures the bar stays visible to captures, so it keeps more distance:
+            // its shadow would otherwise show at the top of the recorded film.
+            int gap = Paths.Separate ? (int)(64 * Theme.Scale) : 10;
+            int y = a.Y - Height - gap;
             if (y < screen.Y) y = a.Bottom + 10;
             if (y + Height > screen.Bottom) y = Math.Max(screen.Y, a.Y + 10);
             Location = new Point(x, y);
@@ -547,7 +551,7 @@ namespace ScreenshotDashboard
 
         Button MakeButton(string text, int x, Color back)
         {
-            var b = new Button { Text = text, FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = Color.White, Location = new Point(x, 7), Size = new Size(80, 30), Cursor = Cursors.Hand };
+            var b = new Button { Text = text, FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = Color.White, Location = new Point(x, 7), Size = new Size(80, 30), Cursor = Cursors.Hand, TabStop = false };
             b.FlatAppearance.BorderSize = 0;
             return b;
         }
@@ -555,7 +559,7 @@ namespace ScreenshotDashboard
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            try { SetWindowDisplayAffinity(Handle, 0x11); } catch { }
+            if (!Paths.Separate) try { SetWindowDisplayAffinity(Handle, 0x11); } catch { } // visible in the documentation pictures
         }
 
         protected override void Dispose(bool disposing)

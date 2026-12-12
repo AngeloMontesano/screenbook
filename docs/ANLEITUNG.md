@@ -116,6 +116,9 @@ Unter **Texterkennung (OCR)**:
 - **Text in neuen Screenshots automatisch erkennen** einschalten. Damit wird die Suche nach Text im Bild möglich.
 - **Sprache:** „Automatisch“ entscheidet pro Bild zwischen Deutsch und Englisch.
 
+> [!NOTE]
+> Zur Auswahl stehen nur die Sprachen, für die Windows eine Texterkennung installiert hat. Fehlt zum Beispiel Englisch, steht der Grund direkt unter der Auswahl. Nachrüsten: **Windows-Einstellungen → Zeit und Sprache → Sprache und Region → Sprache hinzufügen**, danach Screenbook neu starten.
+
 ### Sprache der Oberfläche
 
 Die Oberfläche gibt es auf Deutsch und Englisch. Umschalten: **Einstellungen → Allgemein → „Sprache der Oberfläche“**. Die Seite lädt nach dem Speichern neu, das Tray-Menü wechselt sofort mit. Beim ersten Start richtet sich die Sprache nach Windows.
@@ -144,6 +147,10 @@ Es gibt drei Wege, eine Aufnahme zu starten:
    Alternativ nur **klicken**: Dann wird das Fenster oder Element unter der Maus übernommen, das gerade hervorgehoben ist.
 3. Fertig. Das Bild ist gespeichert und je nach Einstellung in der Zwischenablage.
 
+<p align="center"><img src="img/de/capture-region.png" alt="Der Auswahlrahmen über einem Diagramm, mit Größenangabe und Lupe" width="760"></p>
+
+Am Rahmen steht die Größe in Pixeln, die Lupe an der Maus zeigt die genaue Stelle.
+
 ### Fenster
 
 - Mit **Alt + Druck** wird sofort das **aktive** Fenster aufgenommen.
@@ -161,6 +168,12 @@ Für Webseiten, lange Dokumente oder Chatverläufe, die nicht auf den Bildschirm
 2. Den Bereich markieren, der gescrollt werden soll, also zum Beispiel nur den Inhalt der Webseite ohne Browserleiste.
 3. Die App scrollt zuerst ganz nach oben und dann Schritt für Schritt nach unten. Dabei nichts anfassen. Der Fortschritt wird angezeigt.
 4. Am Ende entsteht ein einziges, langes Bild.
+
+<p align="center"><img src="img/de/capture-scroll.png" alt="Die Scroll-Aufnahme läuft, die Leiste über dem Fenster zeigt den Fortschritt" width="760"></p>
+
+Die Seite im Beispiel ist rund dreimal so hoch wie das Fenster. Heraus kommt ein einziges Bild:
+
+<p align="center"><img src="img/de/capture-scroll-done.png" alt="Die Vorschaukarte zeigt das fertige, lange Bild" width="760"></p>
 
 Tipps:
 
@@ -184,6 +197,10 @@ Für Text aus Bildern, Fehlermeldungen, PDFs oder Videos, den man nicht markiere
 2. Den Bereich mit dem Text markieren.
 3. Der erkannte Text liegt jetzt **als Text** in der Zwischenablage und kann mit Strg + V eingefügt werden. Ein Bild wird nicht gespeichert.
 
+<p align="center"><img src="img/de/capture-text.png" alt="Nach dem Markieren von drei Zeilen meldet Screenbook: Text kopiert, 130 Zeichen" width="760"></p>
+
+Im Beispiel wurden die drei Zeilen unter „New“ markiert. Die Meldung unten rechts zeigt, was jetzt in der Zwischenablage liegt.
+
 ### Bildschirmvideo (GIF)
 
 Für kurze Abläufe, die man zeigen statt beschreiben möchte.
@@ -192,16 +209,28 @@ Für kurze Abläufe, die man zeigen statt beschreiben möchte.
 2. Den Bereich markieren. Die Aufnahme startet, und eine kleine Leiste mit Zeit, **Pause**, **Fertig** und **Abbrechen** erscheint.
 3. **Fertig** speichert das GIF. Die Aufnahme läuft höchstens 2 Minuten. **Esc** oder **Abbrechen** beendet sie, ohne zu speichern.
 
+<p align="center"><img src="img/de/capture-gif.png" alt="Eine laufende GIF-Aufnahme: roter Rahmen um den Bereich, darüber die Leiste mit der Zeit" width="760"></p>
+
+Der rote Rahmen zeigt, was aufgenommen wird. Rahmen und Leiste selbst kommen nicht ins Video. Das hier ist das GIF aus genau dieser Aufnahme, so wie Screenbook es gespeichert hat:
+
+<p align="center"><img src="img/de/capture-gif-film.gif" alt="Das aufgenommene GIF: die Balken des Diagramms wachsen" width="560"></p>
+
 ### Nach der Aufnahme
 
-Wenn die Vorschau eingeschaltet ist, erscheint kurz eine Karte mit diesen Aktionen:
+Wenn die Vorschau eingeschaltet ist, erscheint unten rechts kurz eine Karte mit dem Bild:
 
-- **Kopieren**
-- **Öffnen**
+<p align="center"><img src="img/de/capture-preview.png" alt="Die Vorschaukarte unten rechts mit dem gerade aufgenommenen Diagramm" width="760"></p>
+
+Die Symbole darunter, von links nach rechts:
+
+- **Bearbeiten** (öffnet den Editor)
+- **Kopieren** (in die Zwischenablage)
+- **Öffnen** (mit dem Standardprogramm)
 - **Ordner** (im Explorer zeigen)
-- **Löschen**
+- **In Screenbook zeigen**
+- **Löschen** (in den Papierkorb)
 
-Die Karte schließt sich von selbst.
+Die Karte schließt sich nach einigen Sekunden von selbst. Solange die Maus darauf steht, bleibt sie offen.
 
 ---
 
@@ -217,6 +246,12 @@ Die Karte schließt sich von selbst.
 - **Rechts (Details):**
   - große Vorschau, Titel, Zeit, Programm, Quelle, Modus, Größe, Datei
   - Tags, Notiz, erkannter Text und Metadaten
+
+Die Details rechts zeigen, **woher ein Bild stammt** (Programm, Fenstertitel, Quelle, Aufnahmeart) und **welcher Text darin erkannt wurde**:
+
+<p align="center"><img src="img/de/detail.png" alt="Die Details zu einem Screenshot: Herkunft, Tags, Notiz und der erkannte Text" width="360"></p>
+
+Der erkannte Text lässt sich mit **„Text kopieren“** übernehmen.
 
 Wer lieber Zeilen als Kacheln mag, schaltet auf die **Liste** um:
 
@@ -352,6 +387,8 @@ Ideal für Schritt-für-Schritt-Anleitungen zu einem Programm.
    - automatischem Text, zum Beispiel „Klicken Sie auf **Speichern**“
 
    Doppelklicks und Rechtsklicks werden erkannt.
+
+   <p align="center"><img src="img/de/capture-clicks.png" alt="Die Leiste der Klickfolge oben am Bildschirm zählt drei Schritte" width="760"></p>
 3. In der Leiste auf **Fertig** klicken. Das Fenster **„Anleitung exportieren“** öffnet sich mit allen Schritten.
 4. Titel eingeben und die Texte bei Bedarf anpassen. Mit den Pfeilen lässt sich die Reihenfolge ändern.
 5. Als **Format** Word (.docx) oder PDF wählen und **Exportieren** klicken.
@@ -598,4 +635,4 @@ Einen kleineren Bereich ohne Videos, Animationen oder Werbung wählen und währe
 
 ---
 
-Die Bilder in dieser Anleitung zeigen erfundene Beispieldaten.
+Die Bilder in dieser Anleitung zeigen erfundene Beispieldaten. Die Bilder der Aufnahmefenster stammen von einem echten Windows-Desktop.

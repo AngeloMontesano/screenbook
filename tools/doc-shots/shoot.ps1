@@ -68,9 +68,17 @@ try {
     Run "document.body.click(); await W(300);" | Out-Null
 
     # Search finds words that only exist inside the pictures.
-    Run "const s = `$id('searchInput'); s.value = 'weekly'; s.dispatchEvent(new Event('input', { bubbles: true })); await W(700); pick('Nordwind Portal – Notifications'); await W(800); $id('detailPanel').scrollTop = 99999; await W(300);" | Out-Null
+    Run "const s = `$id('searchInput'); s.value = 'weekly'; s.dispatchEvent(new Event('input', { bubbles: true })); await W(700); pick('Nordwind Portal – Notifications'); await W(800); `$id('ocrText').scrollIntoView({ block: 'center' }); await W(300);" | Out-Null
     Shot 'search'
     Run "const s = `$id('searchInput'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); await W(600);" | Out-Null
+
+    # The detail panel in full: where the picture comes from, tags, note and the text recognised in it.
+    Set-Viewport 1360 1500 1.5
+    Run "pick('Ticket #4812'); await W(900);" | Out-Null
+    $panel = Run "const b = box(`$id('detailPanel')); b.height = Math.min(b.height, `$id('detailContent').getBoundingClientRect().bottom - b.y + 16); return b;"
+    Shot 'detail' $panel
+    Set-Viewport 1360 850 1.5
+    Run "await W(300);" | Out-Null
 
     # List view.
     Run "document.querySelector('[data-view=`"list`"]').click(); await W(700); pick('Ticket #4812'); await W(700);" | Out-Null
