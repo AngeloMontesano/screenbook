@@ -2,6 +2,8 @@
 
 Portable screenshot tool for Windows: capture, annotate, search and organise screenshots. One exe, no installation, German user interface.
 
+**Dokumentation (Deutsch):** [Anleitung](docs/ANLEITUNG.md) · [Funktionsliste](docs/FUNKTIONEN.md)
+
 ## Features
 
 - **Capture:** region, window, full screen, scrolling window (panorama), delayed, text only (OCR to clipboard), click sequences for step-by-step guides, screen recording as animated GIF. Esc cancels every capture.
