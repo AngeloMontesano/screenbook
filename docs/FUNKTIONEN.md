@@ -2,7 +2,9 @@
 
 Screenbook nimmt Screenshots auf, bearbeitet sie und verwaltet sie in einer durchsuchbaren Bibliothek. Die App ist eine einzelne exe-Datei für Windows 10 und 11, braucht keine Installation und hat eine Oberfläche auf Deutsch oder Englisch (umschaltbar in den Einstellungen).
 
-Wie man die Funktionen bedient, steht in der [Anleitung](ANLEITUNG.md).
+Wie man die Funktionen bedient, steht in der [bebilderten Anleitung](ANLEITUNG.md).
+
+<p align="center"><img src="img/de/library.png" alt="Die Bibliothek von Screenbook" width="860"></p>
 
 ## Aufnehmen
 
