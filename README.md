@@ -1,4 +1,4 @@
-# Screenshot Dashboard
+# Screenbook
 
 Portable screenshot tool for Windows: capture, annotate, search and organise screenshots. One exe, no installation, German user interface.
 

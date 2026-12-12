@@ -11,8 +11,8 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("Screenshot Dashboard")]
-[assembly: System.Reflection.AssemblyProduct("Screenshot Dashboard")]
+[assembly: System.Reflection.AssemblyTitle("Screenbook")]
+[assembly: System.Reflection.AssemblyProduct("Screenbook")]
 [assembly: System.Reflection.AssemblyDescription("Screenshots aufnehmen, bearbeiten, durchsuchen und verwalten")]
 [assembly: System.Reflection.AssemblyCompany("Angelo Montesano")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Angelo Montesano")]
@@ -79,7 +79,7 @@ namespace ScreenshotDashboard
 
     public sealed class App : ApplicationContext
     {
-        public const string WindowTitle = "Screenshot Dashboard";
+        public const string WindowTitle = "Screenbook";
         public const string Developer = "Angelo Montesano";
 
         public static string VersionText
@@ -672,7 +672,7 @@ namespace ScreenshotDashboard
             catch (Exception ex)
             {
                 Errors.Log(ex, "Signal running instance");
-                MessageBox.Show("Screenshot Dashboard läuft bereits. Das Symbol ist im Infobereich der Taskleiste.",
+                MessageBox.Show("Screenbook läuft bereits. Das Symbol ist im Infobereich der Taskleiste.",
                     WindowTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }

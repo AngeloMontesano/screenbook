@@ -28,7 +28,7 @@ namespace ScreenshotDashboard
             get
             {
                 return Packaging.IsPackaged
-                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Screenshot Dashboard", "Backups")
+                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Screenbook", "Backups")
                     : Path.Combine(Roaming, "backups");
             }
         }

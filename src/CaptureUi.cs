@@ -223,7 +223,7 @@ namespace ScreenshotDashboard
                 Size = new Size(width - 2 * pad, 170),
                 Cursor = Cursors.Hand
             };
-            tips.SetToolTip(picture, "Im Screenshot Dashboard zeigen");
+            tips.SetToolTip(picture, "In Screenbook zeigen");
             picture.Click += delegate { ShowInDashboard(); };
 
             string subtitle = image.Width + " × " + image.Height + (copied ? "   •   in der Zwischenablage" : "");
@@ -250,7 +250,7 @@ namespace ScreenshotDashboard
                 new FlatIconButton("", "In die Zwischenablage kopieren", tips),
                 new FlatIconButton("", "Öffnen", tips),
                 new FlatIconButton("", "Im Ordner zeigen", tips),
-                new FlatIconButton("", "Im Screenshot Dashboard zeigen", tips),
+                new FlatIconButton("", "In Screenbook zeigen", tips),
                 new FlatIconButton("", "Löschen (Papierkorb)", tips)
             };
             buttons[0].Click += delegate { app.ShowWindow("edit:" + id); Close(); };

@@ -1,4 +1,4 @@
-# Screenshot Dashboard – Anleitung
+# Screenbook – Anleitung
 
 Diese Anleitung führt Schritt für Schritt durch die App. Eine kompakte Übersicht aller Funktionen steht in der [Funktionsliste](FUNKTIONEN.md).
 
@@ -38,7 +38,7 @@ Get-FileHash .\ScreenshotDashboard.exe -Algorithm SHA256
 
 ### Variante B: Microsoft Store
 
-Im Store nach „Screenshot Dashboard“ suchen und installieren. Updates kommen dann automatisch über den Store.
+Im Store nach „Screenbook“ suchen und installieren. Updates kommen dann automatisch über den Store.
 
 ### Die App läuft im Hintergrund
 
@@ -78,7 +78,7 @@ Unter **Aufnahme**:
 
 Ist ein Kürzel schon von einem anderen Programm belegt, wird es als „belegt“ markiert. Dann entweder ein anderes wählen oder das Kürzel im anderen Programm abschalten.
 
-> **Wichtig für die Druck-Taste unter Windows 11:** Windows öffnet mit der Druck-Taste standardmäßig das eigene Ausschneide-Tool. Damit Screenshot Dashboard die Taste bekommt: **Einstellungen → Barrierefreiheit → Tastatur → „Druck-Taste zum Öffnen der Bildschirmausschnitterstellung verwenden“** ausschalten.
+> **Wichtig für die Druck-Taste unter Windows 11:** Windows öffnet mit der Druck-Taste standardmäßig das eigene Ausschneide-Tool. Damit Screenbook die Taste bekommt: **Einstellungen → Barrierefreiheit → Tastatur → „Druck-Taste zum Öffnen der Bildschirmausschnitterstellung verwenden“** ausschalten.
 
 ### Mit Windows starten
 
@@ -87,7 +87,7 @@ Unter **Allgemein**:
 - **Mit Windows starten:** Die App läuft nach der Anmeldung im Infobereich.
 - **Fenster beim Windows-Start öffnen:** Sonst wartet die App unsichtbar, bis man sie braucht.
 
-In der **Store-Version** schaltet man den Autostart in Windows selbst: **Einstellungen → Apps → Autostart → Screenshot Dashboard**. Der Menüpunkt „Mit Windows starten“ im Tray führt direkt dorthin.
+In der **Store-Version** schaltet man den Autostart in Windows selbst: **Einstellungen → Apps → Autostart → Screenbook**. Der Menüpunkt „Mit Windows starten“ im Tray führt direkt dorthin.
 
 ### Texterkennung
 
@@ -472,7 +472,7 @@ Die Update-Abfrage schickt keine persönlichen Daten. Sie ist die einzige Verbin
 | Screenshots | in den Ordnern, die du festgelegt hast (Standard: `Bilder\Screenshots`) |
 | Einstellungen, OCR-Text, Notizen, Tags | `%APPDATA%\ScreenshotDashboard` |
 | Vorschaubilder, Editor-Originale, Fehlerprotokoll | `%LOCALAPPDATA%\ScreenshotDashboard` |
-| Backups | GitHub-Version: `%APPDATA%\ScreenshotDashboard\backups`. Store-Version: `Dokumente\Screenshot Dashboard\Backups`. Beides lässt sich ändern. |
+| Backups | GitHub-Version: `%APPDATA%\ScreenshotDashboard\backups`. Store-Version: `Dokumente\Screenbook\Backups`. Beides lässt sich ändern. |
 
 Die genauen Pfade stehen auch unter **Hilfe und Info** (F1) im Abschnitt „System“.
 

@@ -713,7 +713,7 @@ namespace ScreenshotDashboard
             {
                 { "mode", ModeLabel("combined") },
                 { "window title", string.IsNullOrWhiteSpace(title) ? "Kombiniert" : title },
-                { "app", "Screenshot Dashboard" },
+                { "app", "Screenbook" },
                 { "combined", count + " Bilder" },
                 { "captured", DateTime.Now.ToString("o") }
             });

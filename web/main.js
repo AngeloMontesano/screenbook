@@ -828,7 +828,7 @@ async function pollState() {
       selectPending();
     }
   } catch (err) {
-    statusText.textContent = 'Keine Verbindung zum Screenshot Dashboard. Läuft die App noch im Infobereich?';
+    statusText.textContent = 'Keine Verbindung zu Screenbook. Läuft die App noch im Infobereich?';
   } finally {
     polling = false;
   }
