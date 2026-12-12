@@ -68,5 +68,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # The .msix (if built) stays a workflow artifact for upload to Partner Center, not a public download.
+          # A re-run of a tag build must not fail or replace files people may already have downloaded.
+          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release $env:GITHUB_REF_NAME already exists, leaving it unchanged."; exit 0 }
           gh release create $env:GITHUB_REF_NAME ScreenshotDashboard.exe ScreenshotDashboard.exe.sha256 `
             --repo $env:GITHUB_REPOSITORY --title "Screenbook $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes
