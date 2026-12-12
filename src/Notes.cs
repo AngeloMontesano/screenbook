@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Per-screenshot information the user adds: memo text, favourite star and tags. One small JSON file.
     public sealed class NoteStore

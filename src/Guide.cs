@@ -9,7 +9,7 @@ using System.Linq;
 using System.Security;
 using System.Text;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     public sealed class GuideStep
     {

@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     static class Native
     {
@@ -51,7 +51,7 @@ namespace ScreenshotDashboard
 
     // The dashboard window belongs to msedge.exe, so Windows would group and pin it as Edge.
     // Giving the window its own AppUserModelID plus relaunch command and icon makes the taskbar
-    // show it as a separate app, and pinning it starts ScreenshotDashboard.exe with its own icon.
+    // show it as a separate app, and pinning it starts Screenbook.exe with its own icon.
     static class TaskbarIdentity
     {
         // Windows shows this ID as the sender of a notification when no Start menu shortcut carries it.
@@ -176,7 +176,8 @@ namespace ScreenshotDashboard
                 var set = System.Reflection.BindingFlags.SetProperty;
                 string target = (string)t.InvokeMember("TargetPath", get, null, sc, null) ?? "";
                 bool ours = string.Equals(target, exe, StringComparison.OrdinalIgnoreCase) ||
-                    (!System.IO.File.Exists(target) && string.Equals(System.IO.Path.GetFileName(target), exeName, StringComparison.OrdinalIgnoreCase));
+                    (!System.IO.File.Exists(target) && (string.Equals(System.IO.Path.GetFileName(target), exeName, StringComparison.OrdinalIgnoreCase) ||
+                                                        string.Equals(System.IO.Path.GetFileName(target), Rename.OldExe, StringComparison.OrdinalIgnoreCase)));
                 if (!ours) return;
                 string icon = (string)t.InvokeMember("IconLocation", get, null, sc, null) ?? "";
                 int comma = icon.LastIndexOf(',');

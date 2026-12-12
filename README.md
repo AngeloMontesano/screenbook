@@ -24,7 +24,7 @@
 
 ## Get started in a minute
 
-1. Download **`ScreenshotDashboard.exe`** from the [latest release](https://github.com/AngeloMontesano/screenbook/releases/latest) and put it in a folder of its own.
+1. Download **`Screenbook.exe`** from the [latest release](https://github.com/AngeloMontesano/screenbook/releases/latest) and put it in a folder of its own.
 2. Start it. Screenbook sits in the notification area and opens its window.
 3. Press **PrtSc**, drag a frame, done. The picture is saved, on the clipboard and in the library.
 
@@ -137,9 +137,9 @@ Requires only Windows 10 or 11 with the .NET Framework 4.x that ships with it. N
 .\build.ps1
 ```
 
-The script compiles `src\*.cs` with the in-box `csc.exe`, embeds the files from `web\` as resources and writes `ScreenshotDashboard.exe`. A running exe is renamed first, so the build also works while the app is open.
+The script compiles `src\*.cs` with the in-box `csc.exe`, embeds the files from `web\` as resources and writes `Screenbook.exe`. A running exe is renamed first, so the build also works while the app is open.
 
-Start `ScreenshotDashboard.exe`. It lives in the tray; the window is an Edge app window served from localhost. Settings, recognised text, notes and backups are stored per user under `%APPDATA%\ScreenshotDashboard` and `%LOCALAPPDATA%\ScreenshotDashboard`.
+Start `Screenbook.exe`. It lives in the tray; the window is an Edge app window served from localhost. Settings, recognised text, notes and backups are stored per user under `%APPDATA%\Screenbook` and `%LOCALAPPDATA%\Screenbook`. Up to version 1.2 the app was called Screenshot Dashboard (`ScreenshotDashboard.exe`, data folders of the same name); version 1.3 moves the folders and renames the exe on its first start (`src\Rename.cs`). Releases also carry the exe as `ScreenshotDashboard.exe`, because versions up to 1.2.1 look for that name when they update themselves.
 
 </details>
 

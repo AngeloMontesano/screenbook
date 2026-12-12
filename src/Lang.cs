@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // User interface language. The source texts are German; English is looked up here.
     // Texts without an entry stay German, so a missing translation never breaks anything.

@@ -10,7 +10,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Windows.Media.Ocr is called through reflection: the in-box C# 5 compiler
     // cannot bind the split WinRT metadata in System32\WinMetadata statically.

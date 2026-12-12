@@ -1,7 +1,7 @@
-# Builds the Store package (MSIX) from an already built ScreenshotDashboard.exe.
+# Builds the Store package (MSIX) from an already built Screenbook.exe.
 # The Store signs the package itself, so the .msix for Partner Center stays unsigned.
 #
-#   .\packaging\make-msix.ps1 -Version 1.2.3 -IdentityName 12345AngeloMontesano.ScreenshotDashboard `
+#   .\packaging\make-msix.ps1 -Version 1.2.3 -IdentityName Montesano.Screenbook `
 #       -Publisher "CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" -PublisherDisplayName "Angelo Montesano"
 #
 # The three identity values are shown in Partner Center under Product management > Product identity.
@@ -14,7 +14,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot
-$exe  = Join-Path $root 'ScreenshotDashboard.exe'
+$exe  = Join-Path $root 'Screenbook.exe'
 if (-not (Test-Path $exe)) { throw "Build first: .\build.ps1 -Version $Version" }
 $Version = $Version.TrimStart('v')
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3 (got '$Version')" }
@@ -23,7 +23,7 @@ $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\ma
     Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $makeappx) { throw 'makeappx.exe not found. Install the Windows SDK (winget install Microsoft.WindowsSDK.10.0.26100).' }
 
-$stage = Join-Path $env:TEMP 'ScreenshotDashboard-msix'
+$stage = Join-Path $env:TEMP 'Screenbook-msix'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
 Copy-Item $exe $stage
@@ -41,7 +41,7 @@ $manifest = $manifest.Replace('{IDENTITY_NAME}', (ConvertTo-XmlText $IdentityNam
                       Replace('{VERSION}', $Version)
 [IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest, (New-Object Text.UTF8Encoding $false))
 
-$out = Join-Path $root "ScreenshotDashboard-$Version.msix"
+$out = Join-Path $root "Screenbook-$Version.msix"
 & $makeappx.FullName pack /d $stage /p $out /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed (exit code $LASTEXITCODE)" }
 Remove-Item $stage -Recurse -Force

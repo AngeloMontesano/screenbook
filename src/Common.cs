@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     static class Paths
     {
@@ -18,10 +18,10 @@ namespace ScreenshotDashboard
 
         public static readonly string Roaming = Separate
             ? Path.Combine(Profile, "Roaming")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ScreenshotDashboard");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Screenbook");
         public static readonly string Local = Separate
             ? Path.Combine(Profile, "Local")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScreenshotDashboard");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Screenbook");
 
         public static string Settings { get { return Path.Combine(Roaming, "settings.json"); } }
         public static string OcrIndex { get { return Path.Combine(Roaming, "ocr-index.json"); } }

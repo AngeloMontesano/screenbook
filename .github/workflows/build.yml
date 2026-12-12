@@ -25,7 +25,7 @@ jobs:
 
       - name: Show version
         shell: pwsh
-        run: (Get-Item .\ScreenshotDashboard.exe).VersionInfo | Format-List FileVersion, ProductVersion
+        run: (Get-Item .\Screenbook.exe).VersionInfo | Format-List FileVersion, ProductVersion
 
       # Store package; runs once the Partner Center identity is stored as repository variables.
       - name: Store package (MSIX)
@@ -39,10 +39,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ScreenshotDashboard
+          name: Screenbook
           path: |
-            ScreenshotDashboard.exe
-            ScreenshotDashboard-*.msix
+            Screenbook.exe
+            Screenbook-*.msix
           if-no-files-found: error
 
   release:
@@ -54,12 +54,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ScreenshotDashboard
+          name: Screenbook
 
       - name: Checksum
         shell: pwsh
         run: |
-          $hash = (Get-FileHash .\ScreenshotDashboard.exe -Algorithm SHA256).Hash.ToLower()
+          $hash = (Get-FileHash .\Screenbook.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Screenbook.exe" | Set-Content -Encoding ascii Screenbook.exe.sha256
+          # The same file under the old name: versions up to 1.2.1 look for it when they update themselves.
+          # On its first start it renames itself to Screenbook.exe.
+          Copy-Item .\Screenbook.exe .\ScreenshotDashboard.exe
           "$hash  ScreenshotDashboard.exe" | Set-Content -Encoding ascii ScreenshotDashboard.exe.sha256
 
       - name: Publish release
@@ -71,5 +75,5 @@ jobs:
           # A re-run of a tag build must not fail or replace files people may already have downloaded.
           gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $env:GITHUB_REF_NAME already exists, leaving it unchanged."; exit 0 }
-          gh release create $env:GITHUB_REF_NAME ScreenshotDashboard.exe ScreenshotDashboard.exe.sha256 `
+          gh release create $env:GITHUB_REF_NAME Screenbook.exe Screenbook.exe.sha256 ScreenshotDashboard.exe ScreenshotDashboard.exe.sha256 `
             --repo $env:GITHUB_REPOSITORY --title "Screenbook $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes

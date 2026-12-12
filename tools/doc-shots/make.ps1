@@ -29,7 +29,7 @@ try {
     if (Test-Path $state) {
         $demo = Get-Content $state -Raw | ConvertFrom-Json
         $p = Get-Process -Id $demo.pid -ErrorAction SilentlyContinue
-        if ($p -and $p.Path -eq (Join-Path $Work 'app\ScreenshotDashboard.exe')) { Stop-Process -Id $demo.pid -Force }
+        if ($p -and $p.Path -eq (Join-Path $Work 'app\Screenbook.exe')) { Stop-Process -Id $demo.pid -Force }
         Remove-Item $state
     }
 }

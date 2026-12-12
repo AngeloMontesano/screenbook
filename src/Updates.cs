@@ -5,7 +5,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Store (MSIX) installs are updated by the Store and must not touch the Run key or shortcuts.
     static class Packaging
@@ -80,13 +80,13 @@ namespace ScreenshotDashboard
         public const string ReleasesPage = "https://github.com/" + Repository + "/releases/latest";
         const string LatestApi = "https://api.github.com/repos/" + Repository + "/releases/latest";
         const string DownloadPrefix = "https://github.com/" + Repository + "/releases/download/";
-        const string ExeName = "ScreenshotDashboard.exe";
+        const string ExeName = Rename.ExeName;
 
         static HttpWebRequest Request(string url, Version current)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var request = (HttpWebRequest)WebRequest.Create(url);
-            request.UserAgent = "ScreenshotDashboard/" + current;
+            request.UserAgent = "Screenbook/" + current;
             request.Timeout = 15000;
             request.ReadWriteTimeout = 30000;
             return request;
@@ -182,8 +182,8 @@ namespace ScreenshotDashboard
                 throw new InvalidOperationException(L.T("Zu dieser Version gibt es keine Installationsdatei."));
 
             string folder = System.IO.Path.GetDirectoryName(exePath);
-            string staged = System.IO.Path.Combine(folder, "ScreenshotDashboard.update.exe");
-            string old = System.IO.Path.Combine(folder, "ScreenshotDashboard.old-" + DateTime.Now.ToString("HHmmss") + ".exe");
+            string staged = System.IO.Path.Combine(folder, "Screenbook.update.exe");
+            string old = System.IO.Path.Combine(folder, "Screenbook.old-" + DateTime.Now.ToString("HHmmss") + ".exe");
 
             byte[] exe = Download(update.ExeUrl, current, 64 * 1024 * 1024);
             string published = Encoding.ASCII.GetString(Download(update.ShaUrl, current, 4096)).Trim().Split(' ', '\t', '\r', '\n')[0];
@@ -227,8 +227,11 @@ namespace ScreenshotDashboard
         {
             try
             {
-                foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.GetDirectoryName(exePath), "ScreenshotDashboard.old-*.exe"))
-                    try { System.IO.File.Delete(file); } catch { }
+                string folder = System.IO.Path.GetDirectoryName(exePath);
+                // Also the leftovers of versions up to 1.2, which were called ScreenshotDashboard.
+                foreach (string pattern in new[] { "Screenbook.old-*.exe", Rename.OldName + ".old-*.exe" })
+                    foreach (string file in System.IO.Directory.GetFiles(folder, pattern))
+                        try { System.IO.File.Delete(file); } catch { }
             }
             catch { }
         }

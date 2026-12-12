@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Moves old screenshots out of the watched folders into an archive (year\month), keeping favourites.
     public sealed class CleanupService

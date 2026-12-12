@@ -196,7 +196,7 @@ function Read-Pixels([string]$Path) {
     } finally { $bmp.Dispose() }
 }
 # Loaded from memory, so the exe file stays free.
-$writerType = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path $Work 'app\ScreenshotDashboard.exe'))).GetTypes() | Where-Object { $_.Name -eq 'GifWriter' }
+$writerType = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path $Work 'app\Screenbook.exe'))).GetTypes() | Where-Object { $_.Name -eq 'GifWriter' }
 $file = [IO.File]::Create((Join-Path $dir 'demo.gif'))
 try {
     $writer = [Activator]::CreateInstance($writerType, [Reflection.BindingFlags]'Instance, Public, NonPublic', $null, [object[]]@($file, 1200, 750), $null)

@@ -6,12 +6,19 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Zips settings, OCR index, capture log and notes. Screenshots and editor originals are not included.
     public sealed class BackupService
     {
-        const string Prefix = "ScreenshotDashboard-backup-";
+        const string Prefix = "Screenbook-backup-";
+        const string OldPrefix = Rename.OldName + "-backup-"; // up to version 1.2
+
+        static IEnumerable<FileInfo> Archives(string folder, string suffix)
+        {
+            var dir = new DirectoryInfo(folder);
+            return dir.GetFiles(Prefix + suffix).Concat(dir.GetFiles(OldPrefix + suffix));
+        }
         const string SettingsEntry = "settings.json";
         const string OcrEntry = "ocr-index.json";
         const string CapturesEntry = "captures.json";
@@ -42,7 +49,7 @@ namespace ScreenshotDashboard
             var result = new List<Dictionary<string, object>>();
             string folder = Folder;
             if (!Directory.Exists(folder)) return result;
-            foreach (var fi in new DirectoryInfo(folder).GetFiles(Prefix + "*.zip").OrderByDescending(f => f.LastWriteTime))
+            foreach (var fi in Archives(folder, "*.zip").OrderByDescending(f => f.LastWriteTime))
             {
                 result.Add(new Dictionary<string, object>
                 {
@@ -121,7 +128,7 @@ namespace ScreenshotDashboard
             int keep;
             lock (app.Settings) keep = Math.Max(1, app.Settings.BackupKeep);
             // Safety copies taken before a restore are kept separately from the regular rotation.
-            var regular = new DirectoryInfo(folder).GetFiles(Prefix + "*.zip")
+            var regular = Archives(folder, "*.zip")
                 .Where(f => KindOf(f.Name) != "before-restore")
                 .OrderByDescending(f => f.LastWriteTime)
                 .Skip(keep);
@@ -129,7 +136,7 @@ namespace ScreenshotDashboard
             {
                 try { old.Delete(); } catch (Exception ex) { Errors.Log(ex, "Deleting old backup"); }
             }
-            var safety = new DirectoryInfo(folder).GetFiles(Prefix + "*-before-restore.zip")
+            var safety = Archives(folder, "*-before-restore.zip")
                 .OrderByDescending(f => f.LastWriteTime)
                 .Skip(3);
             foreach (var old in safety)
@@ -152,7 +159,7 @@ namespace ScreenshotDashboard
                 DateTime newest = DateTime.MinValue;
                 if (Directory.Exists(folder))
                 {
-                    var last = new DirectoryInfo(folder).GetFiles(Prefix + "*.zip").OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
+                    var last = Archives(folder, "*.zip").OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
                     if (last != null) newest = last.LastWriteTime;
                 }
                 if (DateTime.Now - newest < TimeSpan.FromHours(24)) return;
@@ -174,7 +181,7 @@ namespace ScreenshotDashboard
         public void Restore(string name)
         {
             if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name) ||
-                !name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+                !(name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) || name.StartsWith(OldPrefix, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException(L.T("Ungültiger Backup-Name"));
             string path = Path.Combine(Folder, name);
             if (!File.Exists(path)) throw new FileNotFoundException(L.T("Backup nicht gefunden"), name);
