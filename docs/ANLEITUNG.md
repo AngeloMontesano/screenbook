@@ -409,14 +409,26 @@ Vorher sichert die App automatisch den aktuellen Stand als „vor Wiederherstell
 
 ## 11. Updates
 
-- **GitHub-Version:** Etwa eine Minute nach dem Start fragt die App einmal bei GitHub nach, ob es eine neuere Version gibt. Wenn ja:
-  - erscheint eine Meldung
-  - steht im Tray-Menü **„Update auf Version … herunterladen…“**
+**GitHub-Version**
 
-  Ein Klick öffnet die Download-Seite. Dann die neue exe herunterladen, die App über das Tray-Menü **beenden** und die alte exe durch die neue ersetzen. Einstellungen und Daten bleiben erhalten, weil sie nicht neben der exe liegen.
-- **Store-Version:** wird vom Microsoft Store automatisch aktualisiert.
+- **Automatische Prüfung:** Etwa eine Minute nach dem Start und danach einmal am Tag fragt die App bei GitHub nach, ob es eine neuere Version gibt. Abschalten lässt sich das unter **Einstellungen → Updates → „Automatisch nach Updates suchen“**.
+- **Manuelle Prüfung:** **Einstellungen → Updates → „Jetzt nach Updates suchen“** oder im Tray-Menü **„Nach Updates suchen“**. Das funktioniert auch, wenn die automatische Prüfung aus ist.
+- **Installieren:** Gibt es eine neue Version, erscheint eine Meldung, und im Tray-Menü steht **„Update auf Version … installieren…“**. In den Einstellungen erscheint der Knopf **„Update installieren“**. Nach der Bestätigung passiert Folgendes:
+  1. Die App lädt die neue exe von der GitHub-Release-Seite.
+  2. Sie vergleicht die Datei mit der SHA-256-Prüfsumme, die mit dem Release veröffentlicht ist. Stimmt sie nicht, wird nichts installiert.
+  3. Sie ersetzt die alte exe durch die neue und startet neu.
 
-Die Update-Abfrage schickt keine persönlichen Daten. Sie ist die einzige Verbindung der App ins Internet.
+  Einstellungen und Daten bleiben erhalten, weil sie nicht neben der exe liegen. Schlägt etwas fehl, läuft die bisherige Version unverändert weiter. Liegt die exe in einem schreibgeschützten Ordner, bitte die neue Version von der [Download-Seite](https://github.com/AngeloMontesano/screenshot-dashboard/releases/latest) laden und von Hand ersetzen.
+
+**Store-Version**
+
+Sie wird vom Microsoft Store automatisch aktualisiert. Der Bereich „Updates“ zeigt dort nur die installierte Version.
+
+Die Update-Abfrage und der Download schicken keine persönlichen Daten. Sie sind die einzigen Verbindungen der App ins Internet.
+
+### Sprache
+
+Die Oberfläche gibt es auf Deutsch und Englisch. Umschalten: **Einstellungen → Allgemein → „Sprache der Oberfläche“**, dann **Speichern**. Die Seite lädt neu, das Tray-Menü wechselt sofort mit. Beim ersten Start richtet sich die Sprache nach Windows.
 
 ---
 

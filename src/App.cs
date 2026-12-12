@@ -22,6 +22,15 @@ namespace ScreenshotDashboard
 {
     static class Program
     {
+        static Mutex instance;
+
+        // Lets the freshly installed exe start as the only instance while this one is still shutting down.
+        public static void ReleaseInstance()
+        {
+            try { if (instance != null) instance.ReleaseMutex(); } catch { }
+            instance = null;
+        }
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -44,6 +53,7 @@ namespace ScreenshotDashboard
             bool firstInstance;
             using (var mutex = new Mutex(true, "ScreenshotDashboard.SingleInstance", out firstInstance))
             {
+                instance = firstInstance ? mutex : null;
                 if (!firstInstance)
                 {
                     App.SignalRunningInstance();
@@ -80,7 +90,7 @@ namespace ScreenshotDashboard
     public sealed class App : ApplicationContext
     {
         public const string WindowTitle = "Screenbook";
-        public const string Developer = "Angelo Montesano";
+        public const string Developer = "A. Montesano";
 
         public static string VersionText
         {
@@ -140,12 +150,13 @@ namespace ScreenshotDashboard
             invoker.CreateControl();
 
             Settings = AppSettings.Load();
+            L.Set(Settings.Language);
             if (!File.Exists(Paths.Settings)) Settings.Save();
             if (!Packaging.IsPackaged)
             {
                 if (Autostart.IsEnabled()) Autostart.Set(true);
                 string exePath = Application.ExecutablePath;
-                System.Threading.ThreadPool.QueueUserWorkItem(delegate { ShortcutRepair.Run(exePath); });
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { ShortcutRepair.Run(exePath); UpdateCheck.RemoveOldFiles(exePath); });
             }
 
             OcrIndex = new OcrIndex();
@@ -191,44 +202,149 @@ namespace ScreenshotDashboard
 
         ToolStripMenuItem updateItem;
         UpdateInfo availableUpdate;
+        System.Threading.Timer updateTimer;
+        int installing;
 
-        // Store installs are updated by the Store. Direct downloads ask GitHub once, a minute after start.
+        static Version CurrentVersion { get { return typeof(App).Assembly.GetName().Version; } }
+
+        // Store installs are updated by the Store. Direct downloads ask GitHub a minute after start and then
+        // once a day, unless the user switched that off; "check now" works either way.
         void ScheduleUpdateCheck()
         {
             if (Packaging.IsPackaged) return;
-            var current = typeof(App).Assembly.GetName().Version;
-            System.Threading.Tasks.Task.Delay(TimeSpan.FromMinutes(1)).ContinueWith(delegate
+            updateTimer = new System.Threading.Timer(delegate
             {
-                UpdateInfo found = UpdateCheck.FindNewer(current);
-                if (found == null) return;
-                try { invoker.BeginInvoke(new Action(() => ShowUpdate(found))); }
+                bool auto;
+                lock (Settings) auto = Settings.AutoUpdateCheck;
+                if (!auto) return;
+                UpdateResult result = UpdateCheck.Check(CurrentVersion);
+                if (result.Newer == null) return;
+                bool known = availableUpdate != null && availableUpdate.Version == result.Newer.Version;
+                try { invoker.BeginInvoke(new Action(() => ShowUpdate(result.Newer, !known))); }
                 catch (InvalidOperationException) { } // app is closing
-            });
+            }, null, TimeSpan.FromMinutes(1), TimeSpan.FromHours(24));
         }
 
-        void ShowUpdate(UpdateInfo update)
+        void ShowUpdate(UpdateInfo update, bool announce)
         {
             availableUpdate = update;
-            updateItem.Text = "Update auf Version " + update.Version + " herunterladen...";
-            updateItem.Visible = true;
+            RefreshUpdateItem();
+            if (!announce) return;
             tray.BalloonTipTitle = WindowTitle;
-            tray.BalloonTipText = "Version " + update.Version + " ist verfügbar. Klicken, um die Download-Seite zu öffnen.";
+            tray.BalloonTipText = L.F("Version {0} ist verfügbar. Klicken, um das Update zu installieren.", update.Version);
             tray.BalloonTipIcon = ToolTipIcon.Info;
             tray.ShowBalloonTip(10000);
         }
 
+        void RefreshUpdateItem()
+        {
+            if (updateItem == null) return;
+            updateItem.Text = availableUpdate != null
+                ? L.F("Update auf Version {0} installieren...", availableUpdate.Version)
+                : L.T("Nach Updates suchen");
+            updateItem.Visible = !Packaging.IsPackaged;
+        }
+
+        // Asked from the settings dialog: always answers, also when nothing new was found.
+        public Dictionary<string, object> UpdatePayload(bool checkNow)
+        {
+            string error = null;
+            if (checkNow && !Packaging.IsPackaged)
+            {
+                UpdateResult result = UpdateCheck.Check(CurrentVersion);
+                error = result.Error;
+                if (result.Newer != null) invoker.Invoke(new Action(() => ShowUpdate(result.Newer, false)));
+                else if (error == null) invoker.Invoke(new Action(() => { availableUpdate = null; RefreshUpdateItem(); }));
+            }
+            UpdateInfo update = availableUpdate;
+            return new Dictionary<string, object>
+            {
+                { "current", VersionText },
+                { "packaged", Packaging.IsPackaged },
+                { "available", update != null },
+                { "latest", update == null ? null : update.Version },
+                { "url", update == null ? UpdateCheck.ReleasesPage : update.Url },
+                { "canInstall", update != null && update.ExeUrl != null && update.ShaUrl != null },
+                { "error", error }
+            };
+        }
+
+        // Tray: with an update known the entry installs it, otherwise it checks and reports.
+        void UpdateFromTray()
+        {
+            if (availableUpdate != null) { ConfirmAndInstall(); return; }
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                UpdateResult result = UpdateCheck.Check(CurrentVersion);
+                try
+                {
+                    invoker.BeginInvoke(new Action(() =>
+                    {
+                        if (result.Newer != null) ShowUpdate(result.Newer, true);
+                        else if (result.Error != null) Notify(L.F("Die Update-Prüfung ist fehlgeschlagen: {0}", result.Error), true);
+                        else Notify(L.F("Screenbook ist aktuell (Version {0}).", VersionText), false);
+                    }));
+                }
+                catch (InvalidOperationException) { }
+            });
+        }
+
+        void ConfirmAndInstall()
+        {
+            UpdateInfo update = availableUpdate;
+            if (update == null) return;
+            if (update.ExeUrl == null || update.ShaUrl == null) { UpdateCheck.OpenPage(update.Url); return; }
+            string question = L.English
+                ? "Install version " + update.Version + " now? Screenbook restarts afterwards."
+                : "Version " + update.Version + " jetzt installieren? Screenbook startet danach neu.";
+            if (MessageBox.Show(question, WindowTitle, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { InstallUpdate(); }
+                catch (Exception ex)
+                {
+                    Errors.Log(ex, "Installing update");
+                    try { invoker.BeginInvoke(new Action(() => Notify(L.F("Das Update konnte nicht installiert werden: {0}", Errors.Message(ex)), true))); }
+                    catch (InvalidOperationException) { }
+                }
+            });
+        }
+
+        // Downloads and verifies the new exe, swaps it in and restarts. Throws with a readable message on failure;
+        // the running version stays untouched in that case.
+        public void InstallUpdate()
+        {
+            if (Interlocked.Exchange(ref installing, 1) == 1) return;
+            try
+            {
+                UpdateInfo update = availableUpdate;
+                string exe = Application.ExecutablePath;
+                invoker.BeginInvoke(new Action(() => Notify(L.F("Update auf Version {0} wird heruntergeladen...", update == null ? "" : update.Version), false)));
+                UpdateCheck.Install(update, CurrentVersion, exe);
+                invoker.BeginInvoke(new Action(() =>
+                {
+                    ExitApp();
+                    Program.ReleaseInstance();
+                    try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false }); }
+                    catch (Exception ex) { Errors.Log(ex, "Restart after update"); }
+                }));
+            }
+            finally { Interlocked.Exchange(ref installing, 0); }
+        }
         // --- Tray -------------------------------------------------------------
 
         readonly Dictionary<string, ToolStripMenuItem> captureItems = new Dictionary<string, ToolStripMenuItem>();
 
-        NotifyIcon CreateTray()
+        // Built again when the language changes.
+        ContextMenuStrip BuildMenu()
         {
+            captureItems.Clear();
             var menu = new ContextMenuStrip();
             var labels = new Dictionary<string, string>
             {
-                { "region", "Bereich aufnehmen" }, { "window", "Fenster aufnehmen" }, { "fullscreen", "Bildschirm aufnehmen" },
-                { "scrolling", "Scrollendes Fenster aufnehmen" }, { "delayed", "Zeitverzögert aufnehmen" },
-                { "text", "Text aufnehmen (OCR)" }, { "clicks", "Klickfolge aufnehmen" }, { "gif", "Bildschirmvideo (GIF) aufnehmen" }
+                { "region", L.T("Bereich aufnehmen") }, { "window", L.T("Fenster aufnehmen") }, { "fullscreen", L.T("Bildschirm aufnehmen") },
+                { "scrolling", L.T("Scrollendes Fenster aufnehmen") }, { "delayed", L.T("Zeitverzögert aufnehmen") },
+                { "text", L.T("Text aufnehmen (OCR)") }, { "clicks", L.T("Klickfolge aufnehmen") }, { "gif", L.T("Bildschirmvideo (GIF) aufnehmen") }
             };
             foreach (var kv in labels)
             {
@@ -239,35 +355,39 @@ namespace ScreenshotDashboard
             }
             menu.Items.Add(new ToolStripSeparator());
 
-            var open = new ToolStripMenuItem("Dashboard öffnen", null, delegate { ShowWindow(null); });
+            var open = new ToolStripMenuItem(L.T("Screenbook öffnen"), null, delegate { ShowWindow(null); });
             open.Font = new Font(open.Font, FontStyle.Bold);
             menu.Items.Add(open);
-            menu.Items.Add(new ToolStripMenuItem("Einstellungen...", null, delegate { ShowWindow("settings"); }));
-            menu.Items.Add(new ToolStripMenuItem("Hilfe und Info", null, delegate { ShowWindow("help"); }));
-            menu.Items.Add(new ToolStripMenuItem("Quellen neu einlesen", null, delegate { Library.RequestScan(0); }));
-            menu.Items.Add(new ToolStripMenuItem("Jetzt sichern (Backup)", null, delegate { BackupFromTray(); }));
+            menu.Items.Add(new ToolStripMenuItem(L.T("Einstellungen..."), null, delegate { ShowWindow("settings"); }));
+            menu.Items.Add(new ToolStripMenuItem(L.T("Hilfe und Info"), null, delegate { ShowWindow("help"); }));
+            menu.Items.Add(new ToolStripMenuItem(L.T("Quellen neu einlesen"), null, delegate { Library.RequestScan(0); }));
+            menu.Items.Add(new ToolStripMenuItem(L.T("Jetzt sichern (Backup)"), null, delegate { BackupFromTray(); }));
             menu.Items.Add(new ToolStripSeparator());
-            autoOcrItem = new ToolStripMenuItem("Text automatisch erkennen (OCR)", null, delegate { SetAutoOcr(!Settings.AutoOcr); });
+            autoOcrItem = new ToolStripMenuItem(L.T("Text automatisch erkennen (OCR)"), null, delegate { SetAutoOcr(!Settings.AutoOcr); });
             menu.Items.Add(autoOcrItem);
             // A Store package starts with Windows through its StartupTask, which the user switches in Settings.
             autostartItem = Packaging.IsPackaged
-                ? new ToolStripMenuItem("Mit Windows starten (Einstellungen)...", null, delegate { UpdateCheck.OpenPage("ms-settings:startupapps"); })
-                : new ToolStripMenuItem("Mit Windows starten", null, delegate { Autostart.Set(!Autostart.IsEnabled()); });
+                ? new ToolStripMenuItem(L.T("Mit Windows starten (Einstellungen)..."), null, delegate { UpdateCheck.OpenPage("ms-settings:startupapps"); })
+                : new ToolStripMenuItem(L.T("Mit Windows starten"), null, delegate { Autostart.Set(!Autostart.IsEnabled()); });
             menu.Items.Add(autostartItem);
             menu.Items.Add(new ToolStripSeparator());
-            updateItem = new ToolStripMenuItem("Update herunterladen...", null, delegate
-            {
-                UpdateCheck.OpenPage(availableUpdate != null ? availableUpdate.Url : UpdateCheck.ReleasesPage);
-            }) { Visible = false };
+            updateItem = new ToolStripMenuItem(L.T("Nach Updates suchen"), null, delegate { UpdateFromTray(); });
+            RefreshUpdateItem();
             menu.Items.Add(updateItem);
-            menu.Items.Add(new ToolStripMenuItem("Beenden", null, delegate { ExitApp(); }));
+            menu.Items.Add(new ToolStripMenuItem(L.T("Beenden"), null, delegate { ExitApp(); }));
             menu.Opening += delegate
             {
-                captureItems["clicks"].Text = clickRecorder != null && clickRecorder.Running ? "Klickfolge beenden" : "Klickfolge aufnehmen";
-                captureItems["gif"].Text = Capture.GifRunning ? "GIF-Aufnahme beenden" : "Bildschirmvideo (GIF) aufnehmen";
+                captureItems["clicks"].Text = clickRecorder != null && clickRecorder.Running ? L.T("Klickfolge beenden") : L.T("Klickfolge aufnehmen");
+                captureItems["gif"].Text = Capture.GifRunning ? L.T("GIF-Aufnahme beenden") : L.T("Bildschirmvideo (GIF) aufnehmen");
                 autoOcrItem.Checked = Settings.AutoOcr;
                 if (!Packaging.IsPackaged) autostartItem.Checked = Autostart.IsEnabled();
             };
+            return menu;
+        }
+
+        NotifyIcon CreateTray()
+        {
+            var menu = BuildMenu();
 
             var icon = new NotifyIcon
             {
@@ -277,14 +397,14 @@ namespace ScreenshotDashboard
                 Visible = true
             };
             icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowWindow(null); };
-            icon.BalloonTipClicked += delegate { if (availableUpdate != null) UpdateCheck.OpenPage(availableUpdate.Url); };
+            icon.BalloonTipClicked += delegate { if (availableUpdate != null) ConfirmAndInstall(); };
             return icon;
         }
 
         // Tray menu clicks happen on the UI thread; the menu must close before the screen is frozen.
         public void StartCapture(string mode, bool fromDashboard)
         {
-            if (Array.IndexOf(CaptureService.Modes, mode) < 0) throw new ArgumentException("Unbekannter Aufnahmemodus");
+            if (Array.IndexOf(CaptureService.Modes, mode) < 0) throw new ArgumentException(L.T("Unbekannter Aufnahmemodus"));
             invoker.BeginInvoke(new Action(async () =>
             {
                 await System.Threading.Tasks.Task.Delay(fromDashboard ? 0 : 250);
@@ -302,16 +422,11 @@ namespace ScreenshotDashboard
                 string combo;
                 map.TryGetValue(kv.Key, out combo);
                 kv.Value.ShortcutKeyDisplayString = string.IsNullOrEmpty(combo) ? "" :
-                    GermanKeys(combo) + (hotkeyErrors.ContainsKey(kv.Key) ? " (belegt)" : "");
+                    L.Keys(combo) + (hotkeyErrors.ContainsKey(kv.Key) ? L.T(" (belegt)") : "");
             }
             if (notifyConflicts && hotkeyErrors.Count > 0)
-                Notify("Einige Aufnahme-Tastenkürzel sind schon von einem anderen Programm belegt (z. B. einem anderen Screenshot-Tool). " +
-                       "In den Einstellungen ändern oder die Kürzel im anderen Programm abschalten.", false);
-        }
-
-        static string GermanKeys(string combo)
-        {
-            return combo.Replace("PrintScreen", "Druck").Replace("Ctrl", "Strg").Replace("Shift", "Umschalt").Replace("+", " + ");
+                Notify(L.T("Einige Aufnahme-Tastenkürzel sind schon von einem anderen Programm belegt (z. B. einem anderen Screenshot-Tool). ") +
+                       L.T("In den Einstellungen ändern oder die Kürzel im anderen Programm abschalten."), false);
         }
 
         ClickRecorder clickRecorder;
@@ -403,8 +518,8 @@ namespace ScreenshotDashboard
         void UpdateTooltip()
         {
             string text = WindowTitle + "\n" + Library.Snapshot().Count + " Screenshots";
-            if (OcrWorker.Running) text += "\nTexterkennung " + OcrWorker.Done + "/" + OcrWorker.Total;
-            else if (Library.Scanning) text += "\nQuellen werden eingelesen...";
+            if (OcrWorker.Running) text += L.T("\nTexterkennung ") + OcrWorker.Done + "/" + OcrWorker.Total;
+            else if (Library.Scanning) text += L.T("\nQuellen werden eingelesen...");
             tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;
         }
 
@@ -422,6 +537,7 @@ namespace ScreenshotDashboard
         void ExitApp()
         {
             tooltipTimer.Stop();
+            if (updateTimer != null) updateTimer.Dispose();
             hotkeys.Dispose();
             tray.Visible = false;
             tray.Dispose();
@@ -587,7 +703,9 @@ namespace ScreenshotDashboard
                     { "ocrLanguage", Ocr.Language },
                     { "ocrLanguages", Ocr.Languages.Select(l => new Dictionary<string, object> { { "tag", l.Key }, { "name", l.Value } }).ToList() },
                     { "ocrError", Ocr.Error },
-                    { "hotkeyErrors", hotkeyErrors }
+                    { "hotkeyErrors", hotkeyErrors },
+                    { "packaged", Packaging.IsPackaged },
+                    { "version", VersionText }
                 };
             }
         }
@@ -595,7 +713,7 @@ namespace ScreenshotDashboard
         public void SaveSettings(string body)
         {
             var request = Json.Deserialize<SettingsRequest>(body);
-            if (request == null || request.Settings == null) throw new ArgumentException("Ungültige Einstellungen");
+            if (request == null || request.Settings == null) throw new ArgumentException(L.T("Ungültige Einstellungen"));
             ApplySettings(request.Settings, request.StartWithWindows);
         }
 
@@ -620,9 +738,22 @@ namespace ScreenshotDashboard
                 Settings.CleanupEnabled = incoming.CleanupEnabled;
                 Settings.CleanupDays = incoming.CleanupDays;
                 Settings.CleanupFolder = incoming.CleanupFolder;
+                Settings.AutoUpdateCheck = incoming.AutoUpdateCheck;
+                Settings.Language = incoming.Language;
                 Settings.Save();
             }
-            invoker.Invoke(new Action(() => RegisterHotkeys(false)));
+            bool languageChanged = L.Code != Settings.Language;
+            L.Set(Settings.Language);
+            invoker.Invoke(new Action(() =>
+            {
+                if (languageChanged)
+                {
+                    var old = tray.ContextMenuStrip;
+                    tray.ContextMenuStrip = BuildMenu();
+                    if (old != null) old.Dispose();
+                }
+                RegisterHotkeys(false);
+            }));
             if (startWithWindows.HasValue) Autostart.Set(startWithWindows.Value);
             OcrWorker.AutoEnabled = Settings.AutoOcr;
             Ocr.SetMode(Settings.OcrLanguage);
@@ -637,12 +768,12 @@ namespace ScreenshotDashboard
                 try
                 {
                     var info = Backup.Create("manual");
-                    tray.ShowBalloonTip(3000, WindowTitle, "Backup gespeichert: " + info["name"], ToolTipIcon.Info);
+                    tray.ShowBalloonTip(3000, WindowTitle, L.T("Backup gespeichert: ") + info["name"], ToolTipIcon.Info);
                 }
                 catch (Exception ex)
                 {
                     Errors.Log(ex, "Backup");
-                    tray.ShowBalloonTip(5000, WindowTitle, "Backup fehlgeschlagen: " + Errors.Message(ex), ToolTipIcon.Error);
+                    tray.ShowBalloonTip(5000, WindowTitle, L.T("Backup fehlgeschlagen: ") + Errors.Message(ex), ToolTipIcon.Error);
                 }
             });
         }
@@ -652,7 +783,7 @@ namespace ScreenshotDashboard
         public static void ReportError(Exception ex)
         {
             Errors.Log(ex);
-            MessageBox.Show(ex == null ? "Unbekannter Fehler" : Errors.Message(ex), WindowTitle,
+            MessageBox.Show(ex == null ? L.T("Unbekannter Fehler") : Errors.Message(ex), WindowTitle,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
@@ -672,7 +803,7 @@ namespace ScreenshotDashboard
             catch (Exception ex)
             {
                 Errors.Log(ex, "Signal running instance");
-                MessageBox.Show("Screenbook läuft bereits. Das Symbol ist im Infobereich der Taskleiste.",
+                MessageBox.Show(L.T("Screenbook läuft bereits. Das Symbol ist im Infobereich der Taskleiste."),
                     WindowTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }

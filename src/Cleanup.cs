@@ -75,7 +75,7 @@ namespace ScreenshotDashboard
                 lock (app.Settings) if (!app.Settings.CleanupEnabled) return;
                 if (File.Exists(LastRunFile) && File.GetLastWriteTime(LastRunFile).Date == DateTime.Today) return;
                 int moved = Run();
-                if (moved > 0) app.Notify(moved + " alte Screenshots wurden ins Archiv verschoben.", false);
+                if (moved > 0) app.Notify(moved + L.T(" alte Screenshots wurden ins Archiv verschoben."), false);
             }
             catch (Exception ex) { Errors.Log(ex, "Automatic cleanup"); }
         }

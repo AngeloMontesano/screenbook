@@ -85,7 +85,7 @@ namespace ScreenshotDashboard
             Size = new Size(520, 44);
             status = new Label
             {
-                Text = "Scroll-Aufnahme...",
+                Text = L.T("Scroll-Aufnahme..."),
                 ForeColor = Theme.Text,
                 AutoSize = false,
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -94,7 +94,7 @@ namespace ScreenshotDashboard
             };
             var finish = new Button
             {
-                Text = "Fertig",
+                Text = L.T("Fertig"),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Theme.Accent,
                 ForeColor = Color.White,
@@ -106,7 +106,7 @@ namespace ScreenshotDashboard
             finish.Click += delegate { FinishRequested = true; };
             var cancel = new Button
             {
-                Text = "Abbrechen (Esc)",
+                Text = L.T("Abbrechen (Esc)"),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Theme.Surface,
                 ForeColor = Theme.Text,
@@ -193,7 +193,7 @@ namespace ScreenshotDashboard
             using (var big = new Font("Segoe UI Light", 44f))
                 TextRenderer.DrawText(g, remaining.ToString(), big, new Rectangle(0, 8, Width, Height - 40), Theme.Text,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(g, "Aufnahme in  •  Esc bricht ab", Theme.Ui, new Rectangle(0, Height - 40, Width, 24), Theme.Muted,
+            TextRenderer.DrawText(g, L.T("Aufnahme in  •  Esc bricht ab"), Theme.Ui, new Rectangle(0, Height - 40, Width, 24), Theme.Muted,
                 TextFormatFlags.HorizontalCenter);
         }
     }
@@ -223,10 +223,10 @@ namespace ScreenshotDashboard
                 Size = new Size(width - 2 * pad, 170),
                 Cursor = Cursors.Hand
             };
-            tips.SetToolTip(picture, "In Screenbook zeigen");
+            tips.SetToolTip(picture, L.T("In Screenbook zeigen"));
             picture.Click += delegate { ShowInDashboard(); };
 
-            string subtitle = image.Width + " × " + image.Height + (copied ? "   •   in der Zwischenablage" : "");
+            string subtitle = image.Width + " × " + image.Height + (copied ? L.T("   •   in der Zwischenablage") : "");
             var title = new Label
             {
                 Text = string.IsNullOrEmpty(target.Title) ? Path.GetFileName(path) : target.Title,
@@ -246,12 +246,12 @@ namespace ScreenshotDashboard
 
             var buttons = new[]
             {
-                new FlatIconButton("", "Bearbeiten", tips),
-                new FlatIconButton("", "In die Zwischenablage kopieren", tips),
-                new FlatIconButton("", "Öffnen", tips),
-                new FlatIconButton("", "Im Ordner zeigen", tips),
-                new FlatIconButton("", "In Screenbook zeigen", tips),
-                new FlatIconButton("", "Löschen (Papierkorb)", tips)
+                new FlatIconButton("", L.T("Bearbeiten"), tips),
+                new FlatIconButton("", L.T("In die Zwischenablage kopieren"), tips),
+                new FlatIconButton("", L.T("Öffnen"), tips),
+                new FlatIconButton("", L.T("Im Ordner zeigen"), tips),
+                new FlatIconButton("", L.T("In Screenbook zeigen"), tips),
+                new FlatIconButton("", L.T("Löschen (Papierkorb)"), tips)
             };
             buttons[0].Click += delegate { app.ShowWindow("edit:" + id); Close(); };
             buttons[1].Click += delegate { CopyToClipboard(); };

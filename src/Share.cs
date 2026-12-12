@@ -15,7 +15,7 @@ namespace ScreenshotDashboard
         {
             Type type = Type.GetTypeFromProgID("Outlook.Application");
             if (type == null)
-                throw new InvalidOperationException("Outlook (klassisch) ist nicht installiert. Das neue Outlook unterstützt das Anhängen per Programm nicht.");
+                throw new InvalidOperationException(L.T("Outlook (klassisch) ist nicht installiert. Das neue Outlook unterstützt das Anhängen per Programm nicht."));
             object outlook = Activator.CreateInstance(type);
             object mail = Invoke(outlook, "CreateItem", BindingFlags.InvokeMethod, 0);
             Invoke(mail, "Subject", BindingFlags.SetProperty, subject);
@@ -46,7 +46,7 @@ namespace ScreenshotDashboard
             ShowInTaskbar = true;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            Text = "Angeheftet: " + title;
+            Text = L.T("Angeheftet: ") + title;
             Icon = AppIcon.ForTray();
             DoubleBuffered = true;
             BackColor = Color.FromArgb(30, 32, 40);
@@ -56,8 +56,8 @@ namespace ScreenshotDashboard
             ApplySize();
             Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
 
-            menu.Items.Add("In die Zwischenablage kopieren", null, delegate { Clipboard.SetImage(image); });
-            menu.Items.Add("Originalgröße (100 %)", null, delegate { zoom = 1f; ApplySize(); });
+            menu.Items.Add(L.T("In die Zwischenablage kopieren"), null, delegate { Clipboard.SetImage(image); });
+            menu.Items.Add(L.T("Originalgröße (100 %)"), null, delegate { zoom = 1f; ApplySize(); });
             var opacity = new ToolStripMenuItem("Deckkraft");
             foreach (int p in new[] { 100, 85, 70, 50, 30 })
             {
@@ -66,7 +66,7 @@ namespace ScreenshotDashboard
             }
             menu.Items.Add(opacity);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Schließen (Esc)", null, delegate { Close(); });
+            menu.Items.Add(L.T("Schließen (Esc)"), null, delegate { Close(); });
             ContextMenuStrip = menu;
             KeyPreview = true;
         }

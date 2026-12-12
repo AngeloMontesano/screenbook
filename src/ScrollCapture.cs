@@ -70,7 +70,7 @@ namespace ScreenshotDashboard
                     await Task.Delay(120);
 
                     // 1. Scroll up until the content stops moving, so the capture starts at the very top.
-                    progress.SetStatus("Scrolle zum Anfang...");
+                    progress.SetStatus(L.T("Scrolle zum Anfang..."));
                     RowInfo last;
                     using (var start = ScreenGrab.Capture(area)) last = RowInfo.From(start);
                     int still = 0;
@@ -123,7 +123,7 @@ namespace ScreenshotDashboard
                             image.Dispose();
                             if (++failures > 3)
                             {
-                                progress.SetStatus("Inhalt konnte nicht zugeordnet werden - Aufnahme beendet");
+                                progress.SetStatus(L.T("Inhalt konnte nicht zugeordnet werden - Aufnahme beendet"));
                                 await Task.Delay(900);
                                 break;
                             }
@@ -137,7 +137,7 @@ namespace ScreenshotDashboard
                         failures = 0;
                         frames.Add(new Frame { Image = image, Rows = rows, Shift = shift, Bottom = bottom });
                         height += shift;
-                        progress.SetStatus("Scroll-Aufnahme: " + frames.Count + " Bilder, " + height + " px");
+                        progress.SetStatus(L.T("Scroll-Aufnahme: ") + frames.Count + L.T(" Bilder, ") + height + " px");
 
                         // Aim for about 40 % of the visible content per step so neighbouring frames overlap well.
                         double perNotch = shift / (double)notches;

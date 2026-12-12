@@ -28,7 +28,7 @@ namespace ScreenshotDashboard
 
         public static string Export(string title, string format, List<GuideStep> steps)
         {
-            if (steps.Count == 0) throw new ArgumentException("Keine Screenshots ausgewählt");
+            if (steps.Count == 0) throw new ArgumentException(L.T("Keine Screenshots ausgewählt"));
             if (string.IsNullOrWhiteSpace(title)) title = "Anleitung";
             Directory.CreateDirectory(OutputFolder);
 
@@ -46,7 +46,7 @@ namespace ScreenshotDashboard
 
         static string Subtitle(int count)
         {
-            return DateTime.Now.ToString("dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE")) + "  ·  " + count + (count == 1 ? " Schritt" : " Schritte");
+            return DateTime.Now.ToString(L.English ? "d MMMM yyyy" : "dd.MM.yyyy", L.Culture) + "  ·  " + count + (count == 1 ? L.T(" Schritt") : L.T(" Schritte"));
         }
 
         // --- Word ----------------------------------------------------------------------
@@ -68,7 +68,7 @@ namespace ScreenshotDashboard
                 for (int i = 0; i < steps.Count; i++)
                 {
                     int n = i + 1;
-                    body.Append(Paragraph("Schritt " + n, true, 28, "1D4ED8", 80));
+                    body.Append(Paragraph(L.T("Schritt ") + n, true, 28, "1D4ED8", 80));
                     if (!string.IsNullOrWhiteSpace(steps[i].Text)) body.Append(Paragraph(steps[i].Text.Trim(), false, 22, "111827", 120));
 
                     int w, h;
@@ -223,7 +223,7 @@ namespace ScreenshotDashboard
                 float headerHeight = 22 + noteLines.Count * 15 + 8;
                 if (y - headerHeight - 80 < Margin) newPage();
 
-                y = DrawText(page, "Schritt " + (i + 1), "F2", 14, 0.11f, contentW, y) - 2;
+                y = DrawText(page, L.T("Schritt ") + (i + 1), "F2", 14, 0.11f, contentW, y) - 2;
                 foreach (string line in noteLines) y = DrawLine(page, line, "F1", 11, 0.1f, y, 15);
                 y -= 8;
 
