@@ -166,7 +166,7 @@ The app uses no third-party packages: only the .NET Framework, Windows APIs and 
 <summary><b>Releasing</b></summary>
 
 1. Push a tag such as `v1.2.3`. The [Build workflow](.github/workflows/build.yml) builds the exe with that version and publishes a GitHub release.
-2. For the Store, set the repository variables `STORE_IDENTITY_NAME`, `STORE_PUBLISHER` and `STORE_PUBLISHER_DISPLAY_NAME` (Partner Center > Product identity). The workflow then also builds `ScreenshotDashboard-<version>.msix` as a workflow artifact; upload it in Partner Center. Locally: `.\packaging\make-msix.ps1` (needs the Windows SDK).
+2. For the Store, set the repository variables `STORE_IDENTITY_NAME`, `STORE_PUBLISHER` and `STORE_PUBLISHER_DISPLAY_NAME` (Partner Center > Product identity). The workflow then also builds `Screenbook-<version>.msix` as a workflow artifact; upload it in Partner Center. Locally: `.\packaging\make-msix.ps1` (needs the Windows SDK).
 
 </details>
 
