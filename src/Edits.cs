@@ -5,7 +5,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Threading;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Editing overwrites the screenshot file. The untouched original is kept aside on first save so it can be
     // restored, and the annotation objects are stored next to it so they stay editable.

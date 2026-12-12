@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 using System.Windows.Automation;
 using System.Windows.Forms;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Records a click sequence for step-by-step guides: every click produces a screenshot of the window
     // with a marker and a step number, plus a generated description of what was clicked.

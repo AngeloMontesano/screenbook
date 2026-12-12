@@ -11,7 +11,7 @@ param(
 . (Join-Path $PSScriptRoot 'cdp.ps1')
 
 $repo = Split-Path (Split-Path $PSScriptRoot)
-$exe = Join-Path $repo 'ScreenshotDashboard.exe'
+$exe = Join-Path $repo 'Screenbook.exe'
 if (-not (Test-Path $exe)) { throw 'Build the app first: .\build.ps1' }
 $demo = Join-Path $env:PUBLIC 'Pictures\Screenbook-Demo\Screenshots'
 $data = Join-Path $Work 'profile'
@@ -22,7 +22,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 if (Test-Path $state) {
     $old = Get-Content $state -Raw | ConvertFrom-Json
     $p = Get-Process -Id $old.pid -ErrorAction SilentlyContinue
-    if ($p -and $p.Path -eq (Join-Path $Work 'app\ScreenshotDashboard.exe')) { Stop-Process -Id $old.pid -Force; [void]$p.WaitForExit(5000) }
+    if ($p -and $p.Path -eq (Join-Path $Work 'app\Screenbook.exe')) { Stop-Process -Id $old.pid -Force; [void]$p.WaitForExit(5000) }
 }
 foreach ($dir in $data, (Join-Path $Work 'app'), (Join-Path $Work 'edge'), (Split-Path $demo)) {
     if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
@@ -88,9 +88,9 @@ if ($Desktop) {
 [IO.File]::WriteAllText((Join-Path $data 'Roaming\captures.json'), (ConvertTo-Json $captures -Depth 5), $utf8)
 
 Write-Host 'Starting the demo instance...'
-Copy-Item $exe (Join-Path $Work 'app\ScreenshotDashboard.exe')
+Copy-Item $exe (Join-Path $Work 'app\Screenbook.exe')
 $env:SCREENBOOK_DATA = $data
-$proc = Start-Process (Join-Path $Work 'app\ScreenshotDashboard.exe') -ArgumentList '--tray' -PassThru
+$proc = Start-Process (Join-Path $Work 'app\Screenbook.exe') -ArgumentList '--tray' -PassThru
 $env:SCREENBOOK_DATA = $null
 $instanceFile = Join-Path $data 'Local\instance.json'
 foreach ($try in 1..60) { if (Test-Path $instanceFile) { break }; Start-Sleep -Milliseconds 250 }

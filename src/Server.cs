@@ -9,7 +9,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     public sealed class Server
     {

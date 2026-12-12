@@ -223,7 +223,7 @@ try {
 } finally {
     # Stop the demo instance right away: its click recording would otherwise go on. It is the one start-demo.ps1 started.
     $p = Get-Process -Id $state.pid -ErrorAction SilentlyContinue
-    if ($p -and $p.Path -eq (Join-Path $Work 'app\ScreenshotDashboard.exe')) { Stop-Process -Id $state.pid -Force; [void]$p.WaitForExit(5000) }
+    if ($p -and $p.Path -eq (Join-Path $Work 'app\Screenbook.exe')) { Stop-Process -Id $state.pid -Force; [void]$p.WaitForExit(5000) }
     try { Stop-Cdp } catch { }
     # The browser profile is not kept.
     foreach ($try in 1..10) { try { if (Test-Path $stageProfile) { Remove-Item $stageProfile -Recurse -Force -ErrorAction Stop }; break } catch { Start-Sleep -Milliseconds 500 } }

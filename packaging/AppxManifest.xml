@@ -24,7 +24,7 @@
   </Resources>
 
   <Applications>
-    <Application Id="ScreenshotDashboard" Executable="ScreenshotDashboard.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Screenbook" Executable="Screenbook.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="Screenbook"
         Description="Screenshots aufnehmen, bearbeiten, durchsuchen und verwalten"
@@ -34,7 +34,7 @@
       <Extensions>
         <!-- Off by default; the user switches it on in Settings > Apps > Startup. -->
         <desktop:Extension Category="windows.startupTask">
-          <desktop:StartupTask TaskId="ScreenshotDashboardStartup" Enabled="false" DisplayName="Screenbook" />
+          <desktop:StartupTask TaskId="ScreenbookStartup" Enabled="false" DisplayName="Screenbook" />
         </desktop:Extension>
       </Extensions>
     </Application>

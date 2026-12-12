@@ -10,7 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Records a screen area as an animated GIF: one thread grabs frames (with the mouse pointer and a click
     // marker), another encodes them right away, so memory stays small even for long recordings.

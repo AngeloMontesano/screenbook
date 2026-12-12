@@ -18,7 +18,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Angelo Montesano")]
 // AssemblyVersion lives in Version.cs so release builds can stamp it from the git tag.
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     static class Program
     {
@@ -51,6 +51,8 @@ namespace ScreenshotDashboard
             }
 
             bool firstInstance;
+            // The name stays from the time the app was called Screenshot Dashboard: an older version that is still
+            // running must keep a newer one from starting, or both would use the data folders at once.
             string mutexName = "ScreenshotDashboard.SingleInstance" +
                 (Paths.Separate ? "." + Paths.Profile.ToLowerInvariant().GetHashCode().ToString("x") : "");
             using (var mutex = new Mutex(true, mutexName, out firstInstance))
@@ -60,6 +62,21 @@ namespace ScreenshotDashboard
                 {
                     App.SignalRunningInstance();
                     return 0;
+                }
+
+                Rename.MoveData();
+                string renamed = Rename.RenameExe();
+                if (renamed != null)
+                {
+                    // Start again under the new file name, so autostart and shortcuts can point at it.
+                    ReleaseInstance();
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo(renamed, string.Join(" ", args.Select(a => "\"" + a + "\""))) { UseShellExecute = false });
+                        return 0;
+                    }
+                    catch (Exception ex) { Errors.Log(ex, "Starting the renamed exe"); }
+                    instance = mutex.WaitOne(0) ? mutex : null;
                 }
 
                 TaskbarIdentity.ForProcess();
@@ -816,14 +833,15 @@ namespace ScreenshotDashboard
     static class Autostart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        const string ValueName = "ScreenshotDashboard";
+        const string ValueName = "Screenbook";
+        const string OldValueName = Rename.OldName; // up to version 1.2
 
         // Inside a Store package the Run key is virtualised and ignored by Windows; the StartupTask is used instead.
         public static bool IsEnabled()
         {
             if (Packaging.IsPackaged) return false;
             using (var key = Registry.CurrentUser.OpenSubKey(RunKey))
-                return key != null && key.GetValue(ValueName) != null;
+                return key != null && (key.GetValue(ValueName) != null || key.GetValue(OldValueName) != null);
         }
 
         public static void Set(bool enabled)
@@ -833,6 +851,7 @@ namespace ScreenshotDashboard
             {
                 if (enabled) key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\" --tray");
                 else if (key.GetValue(ValueName) != null) key.DeleteValue(ValueName, false);
+                if (key.GetValue(OldValueName) != null) key.DeleteValue(OldValueName, false);
             }
         }
     }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Global hotkeys via RegisterHotKey on a hidden window owned by the UI thread.
     sealed class HotkeyManager : NativeWindow, IDisposable

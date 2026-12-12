@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Scrolls the content under the selected area with the mouse wheel and stitches the frames.
     // Works with any app (browsers, Office, Teams) because it only relies on wheel input and the screen.

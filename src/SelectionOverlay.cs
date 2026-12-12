@@ -6,7 +6,7 @@ using System.Drawing.Imaging;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Full-screen overlay over a frozen screenshot. Drag to select a region, or click to take the
     // highlighted window / element under the cursor.

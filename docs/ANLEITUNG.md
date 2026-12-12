@@ -11,7 +11,7 @@
 
 | Schritt | So geht's |
 |---|---|
-| **1. Starten** | `ScreenshotDashboard.exe` von der [Release-Seite](https://github.com/AngeloMontesano/screenbook/releases/latest) laden und doppelklicken. |
+| **1. Starten** | `Screenbook.exe` von der [Release-Seite](https://github.com/AngeloMontesano/screenbook/releases/latest) laden und doppelklicken. |
 | **2. Aufnehmen** | **Druck** drücken und einen Rahmen ziehen. Das Bild ist gespeichert und liegt in der Zwischenablage. |
 | **3. Wiederfinden** | Ins Suchfeld ein Wort tippen, das **im Bild** steht. |
 | **4. Erklären** | Doppelklick aufs Bild, Pfeil und Nummern setzen, **Speichern**. |
@@ -42,17 +42,17 @@ Mehr braucht es für den Alltag nicht. Alles Weitere steht unten zum Nachschlage
 
 ### Variante A: Download von GitHub
 
-1. Auf der [Release-Seite](https://github.com/AngeloMontesano/screenbook/releases/latest) die Datei **`ScreenshotDashboard.exe`** herunterladen.
-2. Die Datei an einen festen Ort legen, zum Beispiel `C:\Tools\ScreenshotDashboard\`. Der Ordner „Downloads“ eignet sich nicht, weil er oft aufgeräumt wird.
+1. Auf der [Release-Seite](https://github.com/AngeloMontesano/screenbook/releases/latest) die Datei **`Screenbook.exe`** herunterladen.
+2. Die Datei an einen festen Ort legen, zum Beispiel `C:\Tools\Screenbook\`. Der Ordner „Downloads“ eignet sich nicht, weil er oft aufgeräumt wird.
 3. Doppelklick auf die exe. Falls Windows SmartScreen warnt: **„Weitere Informationen“ → „Trotzdem ausführen“**. Das passiert nur bei Programmen ohne bekannte Signatur.
 4. Das Dashboard öffnet sich, und unten rechts im Infobereich der Taskleiste erscheint das App-Symbol.
 
 <p align="center"><img src="img/de/library.png" alt="Die Bibliothek mit einem ausgewählten Screenshot und seinen Details" width="860"></p>
 
-Wer sichergehen will, dass die Datei unverändert ist, vergleicht die Prüfsumme mit der Datei `ScreenshotDashboard.exe.sha256` von der Release-Seite:
+Wer sichergehen will, dass die Datei unverändert ist, vergleicht die Prüfsumme mit der Datei `Screenbook.exe.sha256` von der Release-Seite:
 
 ```powershell
-Get-FileHash .\ScreenshotDashboard.exe -Algorithm SHA256
+Get-FileHash .\Screenbook.exe -Algorithm SHA256
 ```
 
 ### Variante B: Microsoft Store
@@ -573,11 +573,14 @@ Alle Kürzel stehen auch in der App: **?** oben rechts oder **F1**.
 | Was | Wo |
 |---|---|
 | Screenshots | in den Ordnern, die du festgelegt hast (Standard: `Bilder\Screenshots`) |
-| Einstellungen, OCR-Text, Notizen, Tags | `%APPDATA%\ScreenshotDashboard` |
-| Vorschaubilder, Editor-Originale, Fehlerprotokoll | `%LOCALAPPDATA%\ScreenshotDashboard` |
-| Backups | GitHub-Version: `%APPDATA%\ScreenshotDashboard\backups`. Store-Version: `Dokumente\Screenbook\Backups`. Beides lässt sich ändern. |
+| Einstellungen, OCR-Text, Notizen, Tags | `%APPDATA%\Screenbook` |
+| Vorschaubilder, Editor-Originale, Fehlerprotokoll | `%LOCALAPPDATA%\Screenbook` |
+| Backups | GitHub-Version: `%APPDATA%\Screenbook\backups`. Store-Version: `Dokumente\Screenbook\Backups`. Beides lässt sich ändern. |
 
 Die genauen Pfade stehen auch unter **Hilfe und Info** (F1) im Abschnitt „System“.
+
+> [!NOTE]
+> Bis Version 1.2 hieß die Datei `ScreenshotDashboard.exe` und die Ordner hießen `%APPDATA%\ScreenshotDashboard` und `%LOCALAPPDATA%\ScreenshotDashboard`. Beim ersten Start ab Version 1.3 zieht Screenbook beide Ordner unter den neuen Namen um und benennt sich selbst in `Screenbook.exe` um. Autostart, Verknüpfungen auf dem Desktop und im Startmenü und alte Backups werden übernommen. Ein an die Taskleiste angeheftetes Symbol einmal lösen und neu anheften.
 
 > [!NOTE]
 > In der **Store-Version** verwaltet Windows die AppData-Ordner der App selbst und löscht sie bei der Deinstallation. Deshalb liegen dort die Backups standardmäßig unter „Dokumente“.
@@ -631,7 +634,7 @@ Einen kleineren Bereich ohne Videos, Animationen oder Werbung wählen und währe
 
 1. Unter [Issues auf GitHub](https://github.com/AngeloMontesano/screenbook/issues) ein neues Issue anlegen.
 2. Beschreiben, was passiert ist, und die Version aus **Hilfe und Info** angeben.
-3. Hilfreich ist oft der Inhalt von `%LOCALAPPDATA%\ScreenshotDashboard\error.log`. Bitte vorher prüfen, dass darin nichts Privates steht.
+3. Hilfreich ist oft der Inhalt von `%LOCALAPPDATA%\Screenbook\error.log`. Bitte vorher prüfen, dass darin nichts Privates steht.
 
 ---
 

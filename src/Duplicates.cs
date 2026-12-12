@@ -6,7 +6,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 
-namespace ScreenshotDashboard
+namespace Screenbook
 {
     // Finds screenshots that look the same: a 256-bit gradient hash (16x16 dHash) of each thumbnail,
     // compared by Hamming distance. Hashes are cached per file (path, size, write time).
