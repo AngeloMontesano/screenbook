@@ -117,7 +117,7 @@ The **click sequence** takes a picture at every click and counts the steps, read
 
 ## Privacy
 
-Everything stays on your PC: pictures, recognised text, notes. There is no account and no telemetry. The only connections to the internet are the update check and the update download from GitHub, and the check can be switched off. The Microsoft Store version leaves updates to the Store.
+Everything stays on your PC: pictures, recognised text, notes. There is no account and no telemetry. The only connections to the internet are the update check and the update download from GitHub, and the check can be switched off. The Microsoft Store version leaves updates to the Store. Details: [PRIVACY.md](PRIVACY.md).
 
 ## Documentation
 
