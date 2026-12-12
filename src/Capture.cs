@@ -156,7 +156,7 @@ namespace ScreenshotDashboard
         public static Bitmap Crop(Bitmap source, Rectangle area)
         {
             area.Intersect(new Rectangle(Point.Empty, source.Size));
-            if (area.Width <= 0 || area.Height <= 0) throw new ArgumentException("Leere Auswahl");
+            if (area.Width <= 0 || area.Height <= 0) throw new ArgumentException(L.T("Leere Auswahl"));
             var result = new Bitmap(area.Width, area.Height, PixelFormat.Format24bppRgb);
             using (var g = Graphics.FromImage(result))
                 g.DrawImage(source, new Rectangle(Point.Empty, area.Size), area, GraphicsUnit.Pixel);
@@ -426,7 +426,7 @@ namespace ScreenshotDashboard
             catch (Exception ex)
             {
                 Errors.Log(ex, "Capture " + mode);
-                app.Notify("Aufnahme fehlgeschlagen: " + Errors.Message(ex), true);
+                app.Notify(L.T("Aufnahme fehlgeschlagen: ") + Errors.Message(ex), true);
             }
             finally
             {
@@ -477,7 +477,7 @@ namespace ScreenshotDashboard
             {
                 gif = null;
                 Errors.Log(ex, "GIF recording");
-                app.Notify("GIF-Aufnahme fehlgeschlagen: " + Errors.Message(ex), true);
+                app.Notify(L.T("GIF-Aufnahme fehlgeschlagen: ") + Errors.Message(ex), true);
             }
             finally
             {
@@ -527,12 +527,12 @@ namespace ScreenshotDashboard
                 double mb = new FileInfo(path).Length / 1048576.0;
                 if (fromDashboard) app.ShowWindow("select:" + Library.IdForPath(path));
                 else app.Notify(string.Format("GIF gespeichert ({0:0} s, {1:0.0} MB){2}.", seconds, mb,
-                    toClipboard ? ", als Datei in der Zwischenablage" : ""), false);
+                    toClipboard ? L.T(", als Datei in der Zwischenablage") : ""), false);
             }
             catch (Exception ex)
             {
                 Errors.Log(ex, "Saving GIF");
-                app.Notify("GIF konnte nicht gespeichert werden: " + Errors.Message(ex), true);
+                app.Notify(L.T("GIF konnte nicht gespeichert werden: ") + Errors.Message(ex), true);
             }
         }
 
@@ -596,13 +596,13 @@ namespace ScreenshotDashboard
                 string text = await Task.Run(() => app.Ocr.Recognize(tmp));
                 if (string.IsNullOrWhiteSpace(text))
                 {
-                    app.Notify("Im ausgewählten Bereich wurde kein Text erkannt.", false);
+                    app.Notify(L.T("Im ausgewählten Bereich wurde kein Text erkannt."), false);
                     return;
                 }
                 Clipboard.SetText(text);
                 string preview = text.Replace("\n", "  ");
                 if (preview.Length > 100) preview = preview.Substring(0, 100) + "…";
-                app.Notify("Text kopiert (" + text.Length + " Zeichen): " + preview, false);
+                app.Notify(L.T("Text kopiert (") + text.Length + L.T(" Zeichen): ") + preview, false);
             }
             finally
             {
@@ -616,7 +616,7 @@ namespace ScreenshotDashboard
             if (root != IntPtr.Zero) hWnd = root;
             var bounds = CaptureNative.FrameBounds(hWnd);
             bounds.Intersect(ScreenGrab.VirtualScreen);
-            if (bounds.Width <= 0 || bounds.Height <= 0) throw new InvalidOperationException("Das Fenster ist auf keinem Bildschirm sichtbar");
+            if (bounds.Width <= 0 || bounds.Height <= 0) throw new InvalidOperationException(L.T("Das Fenster ist auf keinem Bildschirm sichtbar"));
             using (var shot = ScreenGrab.Capture(bounds))
                 return ScreenGrab.Crop(shot, new Rectangle(Point.Empty, bounds.Size));
         }
@@ -714,7 +714,7 @@ namespace ScreenshotDashboard
                 { "mode", ModeLabel("combined") },
                 { "window title", string.IsNullOrWhiteSpace(title) ? "Kombiniert" : title },
                 { "app", "Screenbook" },
-                { "combined", count + " Bilder" },
+                { "combined", count + L.T(" Bilder") },
                 { "captured", DateTime.Now.ToString("o") }
             });
             app.EnsureFolderSource(folder);

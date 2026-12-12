@@ -46,6 +46,8 @@ namespace ScreenshotDashboard
         public bool CleanupEnabled { get; set; }
         public int CleanupDays { get; set; }
         public string CleanupFolder { get; set; }
+        public string Language { get; set; }
+        public bool AutoUpdateCheck { get; set; }
 
         public static Dictionary<string, string> DefaultHotkeys()
         {
@@ -76,6 +78,8 @@ namespace ScreenshotDashboard
             Hotkeys = DefaultHotkeys();
             CleanupDays = 90;
             CleanupFolder = DefaultArchiveFolder;
+            Language = L.Default;
+            AutoUpdateCheck = true;
         }
 
         public static string DefaultArchiveFolder
@@ -120,6 +124,7 @@ namespace ScreenshotDashboard
             if (string.IsNullOrWhiteSpace(CleanupFolder)) CleanupFolder = DefaultArchiveFolder;
             CleanupFolder = CleanupFolder.Trim();
             if (string.IsNullOrWhiteSpace(OcrLanguage)) OcrLanguage = "auto";
+            if (Language != "de" && Language != "en") Language = L.Default;
             if (Hotkeys == null) Hotkeys = DefaultHotkeys();
             foreach (var kv in DefaultHotkeys())
                 if (!Hotkeys.ContainsKey(kv.Key)) Hotkeys[kv.Key] = kv.Value;

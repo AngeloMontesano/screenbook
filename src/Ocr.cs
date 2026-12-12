@@ -92,7 +92,7 @@ namespace ScreenshotDashboard
                 engine = engineT.GetMethod("TryCreateFromUserProfileLanguages").Invoke(null, null);
                 if (engine == null)
                 {
-                    Error = "In Windows ist keine Sprache für die Texterkennung installiert (Einstellungen > Zeit und Sprache > Sprache).";
+                    Error = L.T("In Windows ist keine Sprache für die Texterkennung installiert (Einstellungen > Zeit und Sprache > Sprache).");
                 }
                 else
                 {
@@ -115,7 +115,7 @@ namespace ScreenshotDashboard
             }
             catch (Exception ex)
             {
-                Error = "Windows-Texterkennung nicht verfügbar: " + Errors.Message(ex);
+                Error = L.T("Windows-Texterkennung nicht verfügbar: ") + Errors.Message(ex);
                 Errors.Log(ex, "OCR init");
             }
             initialized = true;
@@ -129,11 +129,11 @@ namespace ScreenshotDashboard
         // Lines with the position of every word, in pixels of the original image.
         public List<OcrLineBox> RecognizeLines(string path)
         {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path)) throw new FileNotFoundException("Bilddatei nicht gefunden", path);
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) throw new FileNotFoundException(L.T("Bilddatei nicht gefunden"), path);
             lock (gate)
             {
                 Init();
-                if (engine == null) throw new InvalidOperationException(Error ?? "Texterkennung nicht verfügbar");
+                if (engine == null) throw new InvalidOperationException(Error ?? L.T("Texterkennung nicht verfügbar"));
 
                 int w = 0, h = 0;
                 try
@@ -336,7 +336,7 @@ namespace ScreenshotDashboard
         {
             var root = Json.Parse(json) as Dictionary<string, object>;
             var src = Json.Get(root, "Entries") as Dictionary<string, object>;
-            if (src == null) throw new InvalidDataException("Der OCR-Index im Backup ist nicht lesbar");
+            if (src == null) throw new InvalidDataException(L.T("Der OCR-Index im Backup ist nicht lesbar"));
             lock (sync)
             {
                 entries.Clear();

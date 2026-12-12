@@ -666,3 +666,10 @@ body {
 .switch.mini { width: 28px; height: 16px; }
 .switch.mini span::before { width: 12px; height: 12px; }
 .switch.mini input:checked + span::before { transform: translateX(12px); }
+
+/* Developer credit: handwriting fonts that ship with Windows, nothing is bundled or downloaded. */
+.signature { font-family: "Segoe Script", "Lucida Handwriting", "Brush Script MT", cursive; font-size: 17px; color: var(--text); letter-spacing: .2px; }
+.help-dev { display: flex; align-items: baseline; gap: 8px; }
+.settings-credit { margin-right: auto; display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.settings-credit .signature { font-size: 15px; }
+[hidden] { display: none !important; }

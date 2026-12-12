@@ -1,6 +1,6 @@
 # Screenbook – Funktionsliste
 
-Screenbook nimmt Screenshots auf, bearbeitet sie und verwaltet sie in einer durchsuchbaren Bibliothek. Die App ist eine einzelne exe-Datei für Windows 10 und 11, braucht keine Installation und hat eine deutsche Oberfläche.
+Screenbook nimmt Screenshots auf, bearbeitet sie und verwaltet sie in einer durchsuchbaren Bibliothek. Die App ist eine einzelne exe-Datei für Windows 10 und 11, braucht keine Installation und hat eine Oberfläche auf Deutsch oder Englisch (umschaltbar in den Einstellungen).
 
 Wie man die Funktionen bedient, steht in der [Anleitung](ANLEITUNG.md).
 
@@ -92,7 +92,8 @@ Wie man die Funktionen bedient, steht in der [Anleitung](ANLEITUNG.md).
   - Ein Backup wird mit einem Klick wiederhergestellt. Vorher legt die App automatisch eine Sicherheitskopie des aktuellen Stands an.
 - **Automatisch archivieren:** Screenshots, die älter als 30 Tage bis 1 Jahr sind, wandern in einen Archivordner, sortiert nach Jahr und Monat. Favoriten bleiben, Notizen, Tags und OCR-Text ziehen mit um.
 - **Infobereich (Tray):** Die App läuft im Hintergrund, mit allen Aufnahmearten im Menü. Optional startet sie mit Windows.
-- **Updates:** Die direkt heruntergeladene Version prüft einmal pro Start, ob es auf GitHub eine neue Version gibt, und bietet sie an. Die Store-Version wird über den Microsoft Store aktualisiert.
+- **Updates:** Die direkt heruntergeladene Version prüft kurz nach dem Start und danach einmal am Tag, ob es auf GitHub eine neue Version gibt. Die automatische Prüfung lässt sich abschalten, „Jetzt nach Updates suchen“ prüft auf Wunsch sofort. Ein Update wird nach einer Bestätigung heruntergeladen, mit der veröffentlichten SHA-256-Prüfsumme verglichen und installiert; danach startet die App neu. Die Store-Version wird über den Microsoft Store aktualisiert.
+- **Sprache:** Deutsch oder Englisch, umschaltbar unter Einstellungen → Allgemein. Beim ersten Start richtet sich die Sprache nach Windows.
 
 ## Datenschutz und Sicherheit
 

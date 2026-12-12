@@ -32,7 +32,7 @@ namespace ScreenshotDashboard
         static string Checked(string id)
         {
             if (string.IsNullOrEmpty(id) || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || id.Contains(".."))
-                throw new ArgumentException("Ungültige Screenshot-ID");
+                throw new ArgumentException(L.T("Ungültige Screenshot-ID"));
             return id;
         }
 
@@ -66,7 +66,7 @@ namespace ScreenshotDashboard
 
         public void SaveDoc(string id, string json)
         {
-            if (!(Json.Parse(json) is Dictionary<string, object>)) throw new ArgumentException("Ungültige Bearbeitungsdaten");
+            if (!(Json.Parse(json) is Dictionary<string, object>)) throw new ArgumentException(L.T("Ungültige Bearbeitungsdaten"));
             Json.WriteAtomic(DocPath(id), json);
             Touch(id);
         }
@@ -81,7 +81,7 @@ namespace ScreenshotDashboard
 
         void SaveImageLocked(Shot shot, byte[] png)
         {
-            if (png == null || png.Length < 8) throw new ArgumentException("Leeres Bild");
+            if (png == null || png.Length < 8) throw new ArgumentException(L.T("Leeres Bild"));
             string path = shot.FilePath;
             string ext = Path.GetExtension(path).ToLowerInvariant();
 
@@ -134,7 +134,7 @@ namespace ScreenshotDashboard
         public void Restore(Shot shot)
         {
             string original = FindOriginal(shot.Id);
-            if (original == null) throw new InvalidOperationException("Für dieses Bild gibt es kein gesichertes Original");
+            if (original == null) throw new InvalidOperationException(L.T("Für dieses Bild gibt es kein gesichertes Original"));
             var created = File.GetCreationTime(shot.FilePath);
             var written = File.GetLastWriteTime(shot.FilePath);
             File.Copy(original, shot.FilePath, true);

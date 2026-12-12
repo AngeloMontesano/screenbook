@@ -35,12 +35,12 @@ namespace ScreenshotDashboard
                 uint mods, vk;
                 if (!TryParse(kv.Value, out mods, out vk))
                 {
-                    errors[kv.Key] = "Ungültige Tastenkombination";
+                    errors[kv.Key] = L.T("Ungültige Tastenkombination");
                     continue;
                 }
                 int id = nextId++;
                 if (RegisterHotKey(Handle, id, mods | MOD_NOREPEAT, vk)) actions[id] = kv.Key;
-                else errors[kv.Key] = "Von anderem Programm belegt";
+                else errors[kv.Key] = L.T("Von anderem Programm belegt");
             }
             return errors;
         }

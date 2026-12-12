@@ -92,7 +92,7 @@ namespace ScreenshotDashboard
             if (hook == IntPtr.Zero)
             {
                 bar.Close();
-                throw new InvalidOperationException("Die Klick-Aufzeichnung konnte nicht gestartet werden (Fehler " + Marshal.GetLastWin32Error() + ").");
+                throw new InvalidOperationException(L.T("Die Klick-Aufzeichnung konnte nicht gestartet werden (Fehler ") + Marshal.GetLastWin32Error() + ").");
             }
             worker = new Thread(ProcessQueue) { IsBackground = true, Name = "Click recorder" };
             worker.SetApartmentState(ApartmentState.MTA);
@@ -147,7 +147,9 @@ namespace ScreenshotDashboard
             if (last != null && !click.Right && !last.Right && (click.Time - last.Time).TotalMilliseconds < 450 &&
                 Math.Abs(click.Point.X - last.Point.X) < 6 && Math.Abs(click.Point.Y - last.Point.Y) < 6)
             {
-                last.Text = last.Text.Replace("Klicken Sie auf", "Doppelklicken Sie auf").Replace("Klicken Sie in", "Doppelklicken Sie in");
+                last.Text = last.Text.StartsWith("Click ")
+                    ? "Double-click " + last.Text.Substring(6)
+                    : last.Text.Replace("Klicken Sie auf", "Doppelklicken Sie auf").Replace("Klicken Sie in", "Doppelklicken Sie in");
                 app.Notes.Set(last.Id, last.Text);
                 return;
             }
@@ -204,6 +206,12 @@ namespace ScreenshotDashboard
         {
             string where = string.IsNullOrEmpty(appName) ? "" : " in " + appName;
             if (element.Length > 60) element = element.Substring(0, 60) + "…";
+            if (L.English)
+            {
+                string click = right ? "Right-click" : "Click";
+                if (element.Length == 0) return click + " the marked spot" + where + ".";
+                return click + " “" + element + "”" + (kind.Length > 0 ? " (" + kind + ")" : "") + where + ".";
+            }
             string verb = right ? "Klicken Sie mit der rechten Maustaste" : "Klicken Sie";
             if (element.Length == 0) return (right ? "Rechtsklick" : "Klicken Sie") + where + " auf die markierte Stelle.";
             string typeInfo = kind.Length > 0 ? " (" + kind + ")" : "";
@@ -279,10 +287,10 @@ namespace ScreenshotDashboard
             if (count == 0)
             {
                 TryDeleteFolder();
-                app.Notify("Keine Klicks aufgezeichnet.", false);
+                app.Notify(L.T("Keine Klicks aufgezeichnet."), false);
                 return;
             }
-            app.Notify(count + (count == 1 ? " Schritt" : " Schritte") + " aufgezeichnet. Die Anleitung wird vorbereitet.", false);
+            app.Notify(count + (count == 1 ? L.T(" Schritt") : L.T(" Schritte")) + L.T(" aufgezeichnet. Die Anleitung wird vorbereitet."), false);
             app.ShowWindow("guide:" + count + ":" + tag);
         }
 
@@ -336,14 +344,14 @@ namespace ScreenshotDashboard
             this.recorder = recorder;
             Size = new Size(470, 44);
             var dot = new Label { Text = "●", ForeColor = Color.FromArgb(239, 68, 68), Font = new Font("Segoe UI", 12f), Location = new Point(10, 9), Size = new Size(22, 26) };
-            status = new Label { Text = "Klickfolge: 0 Schritte", ForeColor = Theme.Text, Location = new Point(32, 0), Size = new Size(170, 44), TextAlign = ContentAlignment.MiddleLeft };
+            status = new Label { Text = L.T("Klickfolge: 0 Schritte"), ForeColor = Theme.Text, Location = new Point(32, 0), Size = new Size(170, 44), TextAlign = ContentAlignment.MiddleLeft };
             pause = MakeButton("Pause", 206, Theme.Surface);
-            var finish = MakeButton("Fertig", 290, Theme.Accent);
-            var cancel = MakeButton("Abbrechen", 374, Theme.Surface);
+            var finish = MakeButton(L.T("Fertig"), 290, Theme.Accent);
+            var cancel = MakeButton(L.T("Abbrechen"), 374, Theme.Surface);
             pause.Click += delegate
             {
                 recorder.Paused = !recorder.Paused;
-                pause.Text = recorder.Paused ? "Weiter" : "Pause";
+                pause.Text = recorder.Paused ? L.T("Weiter") : "Pause";
                 UpdateCount(recorder.Count);
             };
             finish.Click += delegate { recorder.Finish(); };
@@ -352,7 +360,7 @@ namespace ScreenshotDashboard
                 // Clicks in the confirmation box must not become steps.
                 bool wasPaused = recorder.Paused;
                 recorder.Paused = true;
-                if (recorder.Count == 0 || MessageBox.Show("Aufzeichnung verwerfen? " + recorder.Count + " Schritte werden gelöscht.",
+                if (recorder.Count == 0 || MessageBox.Show(L.T("Aufzeichnung verwerfen? ") + recorder.Count + L.T(" Schritte werden gelöscht."),
                         App.WindowTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     recorder.Cancel();
                 else recorder.Paused = wasPaused;
@@ -377,7 +385,7 @@ namespace ScreenshotDashboard
 
         public void UpdateCount(int count)
         {
-            status.Text = (recorder.Paused ? "Pausiert: " : "Klickfolge: ") + count + (count == 1 ? " Schritt" : " Schritte");
+            status.Text = (recorder.Paused ? L.T("Pausiert: ") : L.T("Klickfolge: ")) + count + (count == 1 ? L.T(" Schritt") : L.T(" Schritte"));
         }
     }
 }

@@ -1,5 +1,8 @@
 import { initEditor, openEditor, isEditorOpen } from './editor.js';
 
+// Language of the interface (see i18n.js): German texts in this file are translated on their way to the screen.
+const I18N = window.I18N;
+
 const token = new URLSearchParams(location.search).get('t') || '';
 
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -84,21 +87,21 @@ function parseDate(str) {
 function formatDate(str) {
   const d = parseDate(str);
   if (!str || isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }) +
-    '  ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(I18N.locale, { day: '2-digit', month: 'short', year: 'numeric' }) +
+    '  ' + d.toLocaleTimeString(I18N.locale, { hour: '2-digit', minute: '2-digit' });
 }
 
 function formatDateFull(str) {
   const d = parseDate(str);
   if (!str || isNaN(d.getTime())) return 'unbekannt';
-  return d.toLocaleString('de-DE');
+  return d.toLocaleString(I18N.locale);
 }
 
 function formatSize(bytes) {
   if (!bytes) return 'unbekannt';
   if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1048576) return (bytes / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' KB';
-  return (bytes / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
+  if (bytes < 1048576) return (bytes / 1024).toLocaleString(I18N.locale, { maximumFractionDigits: 1 }) + ' KB';
+  return (bytes / 1048576).toLocaleString(I18N.locale, { maximumFractionDigits: 1 }) + ' MB';
 }
 
 // Window titles mostly end with the application: "Posteingang - user@x.com - Outlook".
@@ -1013,7 +1016,7 @@ function openGuide() {
     .sort((a, b) => parseDate(a.captureTime) - parseDate(b.captureTime))
     .map(e => ({ id: e.id, text: e.note || '' }));
   if (!guideSteps.length) return;
-  $('guideTitle').value = 'Anleitung ' + new Date().toLocaleDateString('de-DE');
+  $('guideTitle').value = (I18N.lang === 'en' ? 'Guide ' : 'Anleitung ') + new Date().toLocaleDateString(I18N.locale);
   try { $('guideFormat').value = localStorage.getItem('guide-format') || 'docx'; } catch {}
   $('guideTarget').textContent = 'Wird in Dokumente\\Screenshot-Anleitungen gespeichert';
   renderGuideSteps();
@@ -1189,7 +1192,7 @@ async function openCombine() {
     return;
   }
   combine = { items: entries.map((e, i) => ({ id: e.id, img: images[i] })), opts: combineOpts() };
-  $('combineName').value = 'Kombiniert ' + new Date().toLocaleDateString('de-DE');
+  $('combineName').value = (I18N.lang === 'en' ? 'Combined ' : 'Kombiniert ') + new Date().toLocaleDateString(I18N.locale);
   syncCombineControls();
   renderCombineOrder();
   combineModal.hidden = false;
@@ -1587,10 +1590,14 @@ async function openSettings({ addFolder = false } = {}) {
     ocrError: res.ocrError,
     hotkeyErrors: res.hotkeyErrors || {},
     savedHotkeys: { ...(res.settings.Hotkeys || {}) },
+    savedLanguage: res.settings.Language,
+    packaged: !!res.packaged,
+    version: res.version,
   };
   renderSettings();
   settingsModal.hidden = false;
   loadBackups();
+  showUpdateState(false);
   if (addFolder) addFolderToDraft();
 }
 
@@ -1707,6 +1714,10 @@ function renderSettings() {
   $('setOcrLanguage').value = langs.some(l => l.tag === s.OcrLanguage) ? s.OcrLanguage : (langs.length > 1 ? 'auto' : (langs[0]?.tag || ''));
   $('setOpenOnStart').checked = s.OpenWindowOnStart;
   $('setStartWithWindows').checked = settingsDraft.startWithWindows;
+  $('setLanguage').value = s.Language === 'en' ? 'en' : 'de';
+  $('setAutoUpdate').checked = s.AutoUpdateCheck;
+  $('rowAutoUpdate').hidden = settingsDraft.packaged;
+  $('btnUpdateCheck').hidden = settingsDraft.packaged;
   $('setCaptureFolder').textContent = s.CaptureFolder;
   $('setCaptureFolder').title = s.CaptureFolder;
   $('setCaptureFormat').value = s.CaptureFormat;
@@ -1778,6 +1789,54 @@ $('setAutoOcr').onchange = (ev) => { settingsDraft.settings.AutoOcr = ev.target.
 $('setOcrLanguage').onchange = (ev) => { settingsDraft.settings.OcrLanguage = ev.target.value; };
 $('setOpenOnStart').onchange = (ev) => { settingsDraft.settings.OpenWindowOnStart = ev.target.checked; };
 $('setStartWithWindows').onchange = (ev) => { settingsDraft.startWithWindows = ev.target.checked; };
+$('setLanguage').onchange = (ev) => { settingsDraft.settings.Language = ev.target.value; };
+$('setAutoUpdate').onchange = (ev) => { settingsDraft.settings.AutoUpdateCheck = ev.target.checked; };
+
+// --- Updates ---
+// Store installs are updated by the Store; everything else asks GitHub and installs after a confirmation.
+async function showUpdateState(checkNow) {
+  const info = $('updateInfo'), install = $('btnUpdateInstall'), page = $('btnUpdatePage'), check = $('btnUpdateCheck');
+  const version = settingsDraft?.version || '';
+  install.hidden = true;
+  page.hidden = true;
+  if (settingsDraft?.packaged) {
+    info.textContent = `Installierte Version ${version}. Updates kommen über den Microsoft Store.`;
+    return;
+  }
+  info.textContent = checkNow ? 'Suche nach Updates...' : `Installierte Version ${version}`;
+  check.disabled = checkNow;
+  try {
+    const res = await invoke('update_check', { now: checkNow });
+    if (!settingsDraft) return;
+    if (res.error) info.textContent = `Prüfung fehlgeschlagen: ${res.error}`;
+    else if (res.available) {
+      info.textContent = `Version ${res.latest} ist verfügbar.`;
+      install.hidden = !res.canInstall;
+      page.hidden = res.canInstall;
+      install.dataset.version = res.latest;
+    } else if (checkNow) info.textContent = `Screenbook ist aktuell (Version ${res.current}).`;
+  } catch (err) {
+    info.textContent = `Prüfung fehlgeschlagen: ${err.message}`;
+  } finally {
+    check.disabled = false;
+  }
+}
+
+$('btnUpdateCheck').onclick = () => showUpdateState(true);
+$('btnUpdatePage').onclick = () => invoke('open_release_page').catch(err => flash(err.message));
+$('btnUpdateInstall').onclick = async () => {
+  const btn = $('btnUpdateInstall'), info = $('updateInfo');
+  if (!confirm(`Version ${btn.dataset.version} jetzt installieren? Screenbook startet danach neu.`)) return;
+  btn.disabled = true;
+  info.textContent = 'Update wird heruntergeladen und installiert...';
+  try {
+    await invoke('update_install');
+    info.textContent = 'Update installiert. Screenbook startet neu...';
+  } catch (err) {
+    info.textContent = `Update fehlgeschlagen: ${err.message}`;
+    btn.disabled = false;
+  }
+};
 
 $('btnAddFolder').onclick = () => addFolderToDraft();
 $('btnSettingsClose').onclick = closeSettings;
@@ -1788,8 +1847,10 @@ $('btnSettingsSave').onclick = async () => {
   const btn = $('btnSettingsSave');
   btn.disabled = true;
   try {
+    const languageChanged = settingsDraft.settings.Language !== settingsDraft.savedLanguage;
     await invoke('settings_save', { Settings: settingsDraft.settings, StartWithWindows: settingsDraft.startWithWindows });
     closeSettings();
+    if (languageChanged) { location.reload(); return; }
     flash('Einstellungen gespeichert. Quellen werden neu eingelesen...');
     setTimeout(pollState, 800);
     loadCaptureInfo();

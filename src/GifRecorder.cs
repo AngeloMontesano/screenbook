@@ -512,12 +512,12 @@ namespace ScreenshotDashboard
             var dot = new Label { Text = "●", ForeColor = Color.FromArgb(239, 68, 68), Font = new Font("Segoe UI", 12f), Location = new Point(10, 9), Size = new Size(22, 26) };
             status = new Label { Text = "GIF 0:00", ForeColor = Theme.Text, Location = new Point(32, 0), Size = new Size(110, 44), TextAlign = ContentAlignment.MiddleLeft };
             var pause = MakeButton("Pause", 146, Theme.Surface);
-            var finish = MakeButton("Fertig", 230, Theme.Accent);
-            var cancel = MakeButton("Abbrechen", 314, Theme.Surface);
+            var finish = MakeButton(L.T("Fertig"), 230, Theme.Accent);
+            var cancel = MakeButton(L.T("Abbrechen"), 314, Theme.Surface);
             pause.Click += delegate
             {
                 recorder.Paused = !recorder.Paused;
-                pause.Text = recorder.Paused ? "Weiter" : "Pause";
+                pause.Text = recorder.Paused ? L.T("Weiter") : "Pause";
                 Tick();
             };
             finish.Click += delegate { recorder.Stop(true); };

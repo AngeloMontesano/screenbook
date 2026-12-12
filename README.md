@@ -1,6 +1,6 @@
 # Screenbook
 
-Portable screenshot tool for Windows: capture, annotate, search and organise screenshots. One exe, no installation, German user interface.
+Portable screenshot tool for Windows: capture, annotate, search and organise screenshots. One exe, no installation, user interface in German or English.
 
 **Dokumentation (Deutsch):** [Anleitung](docs/ANLEITUNG.md) · [Funktionsliste](docs/FUNKTIONEN.md)
 
@@ -14,7 +14,7 @@ Portable screenshot tool for Windows: capture, annotate, search and organise scr
 
 ## Download and updates
 
-- **GitHub:** the latest `ScreenshotDashboard.exe` is on the [Releases page](https://github.com/AngeloMontesano/screenshot-dashboard/releases/latest), together with its SHA-256 checksum. About a minute after start the app asks the GitHub API once whether a newer release exists and, if so, offers it in the tray menu. Nothing is downloaded or installed automatically, and no data other than the request itself is sent.
+- **GitHub:** the latest `ScreenshotDashboard.exe` is on the [Releases page](https://github.com/AngeloMontesano/screenshot-dashboard/releases/latest), together with its SHA-256 checksum. About a minute after start, and then once a day, the app asks the GitHub API whether a newer release exists; this can be switched off in the settings, where "Check for updates now" does the same on demand. A newer release is offered in the tray menu and in the settings. After a confirmation the app downloads the exe, compares it with the SHA-256 checksum published with the release, replaces itself and restarts. Nothing is installed without that confirmation, and no data other than the requests themselves is sent. The exe is not code-signed yet.
 - **Microsoft Store:** the Store version is updated by the Store and does not run its own update check. Start with Windows is switched in Settings > Apps > Startup.
 
 ## Releasing

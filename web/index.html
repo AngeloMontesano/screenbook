@@ -6,6 +6,7 @@
   <title>Screenbook</title>
   <link rel="icon" href="favicon.ico" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="i18n.js"></script>
   <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -224,7 +225,7 @@
           <div>
             <div class="help-name">Screenbook</div>
             <div class="help-version" id="helpVersion"></div>
-            <div class="help-dev">Entwickelt von <b id="helpDeveloper">Angelo Montesano</b></div>
+            <div class="help-dev"><span>Entwickler</span> <span class="signature" id="helpDeveloper">A. Montesano</span></div>
           </div>
         </div>
 
@@ -389,6 +390,13 @@
         <section class="settings-section">
           <h3>Allgemein</h3>
           <div class="setting-row">
+            <div><div>Sprache der Oberfläche</div><small>Deutsch oder Englisch. Die Seite lädt nach dem Speichern neu.</small></div>
+            <select class="toolbar-select" id="setLanguage">
+              <option value="de">Deutsch</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="setting-row">
             <div><div>Mit Windows starten</div><small>Läuft im Infobereich der Taskleiste</small></div>
             <label class="switch"><input type="checkbox" id="setStartWithWindows" /><span></span></label>
           </div>
@@ -397,8 +405,23 @@
             <label class="switch"><input type="checkbox" id="setOpenOnStart" /><span></span></label>
           </div>
         </section>
+
+        <section class="settings-section">
+          <h3>Updates</h3>
+          <div class="setting-row" id="rowAutoUpdate">
+            <div><div>Automatisch nach Updates suchen</div><small>Kurz nach dem Start und danach einmal am Tag. Installiert wird erst nach deiner Bestätigung.</small></div>
+            <label class="switch"><input type="checkbox" id="setAutoUpdate" /><span></span></label>
+          </div>
+          <div class="detail-actions compact">
+            <button class="detail-btn" id="btnUpdateCheck">Jetzt nach Updates suchen</button>
+            <button class="detail-btn primary-btn" id="btnUpdateInstall" hidden>Update installieren</button>
+            <button class="detail-btn" id="btnUpdatePage" hidden>Download-Seite öffnen</button>
+            <span class="hint" id="updateInfo"></span>
+          </div>
+        </section>
       </div>
       <div class="modal-footer">
+        <span class="settings-credit"><span>Entwickler</span> <span class="signature">A. Montesano</span></span>
         <button class="detail-btn" id="btnSettingsCancel">Abbrechen</button>
         <button class="detail-btn primary-btn" id="btnSettingsSave">Speichern</button>
       </div>

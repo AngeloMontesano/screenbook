@@ -175,9 +175,9 @@ namespace ScreenshotDashboard
         {
             if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name) ||
                 !name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Ungültiger Backup-Name");
+                throw new ArgumentException(L.T("Ungültiger Backup-Name"));
             string path = Path.Combine(Folder, name);
-            if (!File.Exists(path)) throw new FileNotFoundException("Backup nicht gefunden", name);
+            if (!File.Exists(path)) throw new FileNotFoundException(L.T("Backup nicht gefunden"), name);
 
             string settingsJson = null, ocrJson = null, capturesJson = null, notesJson = null;
             using (var zip = ZipFile.OpenRead(path))
@@ -187,7 +187,7 @@ namespace ScreenshotDashboard
                 capturesJson = ReadEntry(zip, CapturesEntry);
                 notesJson = ReadEntry(zip, NotesEntry);
             }
-            if (settingsJson == null && ocrJson == null) throw new InvalidDataException("Das Backup enthält keine Daten");
+            if (settingsJson == null && ocrJson == null) throw new InvalidDataException(L.T("Das Backup enthält keine Daten"));
 
             Create("before-restore");
 

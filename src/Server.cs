@@ -144,6 +144,16 @@ namespace ScreenshotDashboard
             }
 
             if (path == "/") path = "/index.html";
+            if (path == "/index.html")
+            {
+                // The page reads its language from the lang attribute before anything is drawn.
+                string html = ReadResource("index.html");
+                if (html != null)
+                {
+                    SendText(ctx, 200, html.Replace("<html lang=\"de\">", "<html lang=\"" + L.Code + "\">"), "text/html; charset=utf-8");
+                    return;
+                }
+            }
             SendResource(ctx, path.TrimStart('/'));
         }
 
@@ -305,7 +315,7 @@ namespace ScreenshotDashboard
                 {
                     var files = new List<string>();
                     foreach (string id in KnownIds(args)) files.Add(RequireFile(id).FilePath);
-                    if (files.Count == 0) throw new ArgumentException("Keine Screenshots ausgewählt");
+                    if (files.Count == 0) throw new ArgumentException(L.T("Keine Screenshots ausgewählt"));
                     string subject = Json.Str(args, "subject");
                     app.OnUi(() => OutlookMail.Compose(subject, files));
                     SendJson(ctx, null);
@@ -321,7 +331,7 @@ namespace ScreenshotDashboard
                 case "note_set":
                 {
                     string id = Json.Str(args, "id");
-                    if (app.Library.Find(id) == null) throw new ArgumentException("Unbekannter Screenshot");
+                    if (app.Library.Find(id) == null) throw new ArgumentException(L.T("Unbekannter Screenshot"));
                     app.Notes.Set(id, Json.Str(args, "text"));
                     SendJson(ctx, null);
                     return;
@@ -380,6 +390,18 @@ namespace ScreenshotDashboard
                     app.Library.RequestScan(0);
                     SendJson(ctx, null);
                     return;
+                case "update_check":
+                    SendJson(ctx, app.UpdatePayload(Json.Str(args, "now") == "True"));
+                    return;
+                case "update_install":
+                    // Returns once the new exe is in place; the app then restarts and this page loses its connection.
+                    app.InstallUpdate();
+                    SendJson(ctx, null);
+                    return;
+                case "open_release_page":
+                    UpdateCheck.OpenPage(UpdateCheck.ReleasesPage);
+                    SendJson(ctx, null);
+                    return;
                 case "show_window":
                     app.ShowWindow(null);
                     SendJson(ctx, null);
@@ -403,13 +425,13 @@ namespace ScreenshotDashboard
                     var shot = app.Library.Find(id);
                     if (shot == null || string.IsNullOrEmpty(shot.FilePath) || !File.Exists(shot.FilePath))
                     {
-                        failed.Add((shot == null ? id : Path.GetFileName(shot.FilePath)) + ": Datei nicht gefunden");
+                        failed.Add((shot == null ? id : Path.GetFileName(shot.FilePath)) + L.T(": Datei nicht gefunden"));
                         continue;
                     }
                     if (!HasRecycleBin(shot.FilePath))
                     {
                         // Windows would delete these permanently without asking; leave that decision to the user.
-                        failed.Add(Path.GetFileName(shot.FilePath) + ": liegt auf einem Netz- oder Wechsellaufwerk ohne Papierkorb, bitte im Explorer löschen");
+                        failed.Add(Path.GetFileName(shot.FilePath) + L.T(": liegt auf einem Netz- oder Wechsellaufwerk ohne Papierkorb, bitte im Explorer löschen"));
                         continue;
                     }
                     try
@@ -469,9 +491,9 @@ namespace ScreenshotDashboard
         Shot RequireFile(string id)
         {
             var shot = app.Library.Find(id);
-            if (shot == null) throw new ArgumentException("Unbekannter Screenshot");
+            if (shot == null) throw new ArgumentException(L.T("Unbekannter Screenshot"));
             if (string.IsNullOrEmpty(shot.FilePath) || !File.Exists(shot.FilePath))
-                throw new FileNotFoundException("Bilddatei nicht gefunden: " + shot.FilePath);
+                throw new FileNotFoundException(L.T("Bilddatei nicht gefunden: ") + shot.FilePath);
             return shot;
         }
 
@@ -521,6 +543,15 @@ namespace ScreenshotDashboard
                 }
             }
             SendBytes(ctx, 200, bytes, MimeFor(path), cache);
+        }
+
+        static string ReadResource(string name)
+        {
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("web/" + name))
+            {
+                if (stream == null) return null;
+                using (var reader = new StreamReader(stream, Encoding.UTF8)) return reader.ReadToEnd();
+            }
         }
 
         static void SendResource(HttpListenerContext ctx, string name)

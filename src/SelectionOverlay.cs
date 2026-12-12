@@ -265,8 +265,8 @@ namespace ScreenshotDashboard
         string LabelText()
         {
             string size = selection.Width + " × " + selection.Height;
-            if (mode == SelectionMode.Scroll && !dragging) return size + "   Klicken startet die Scroll-Aufnahme  •  Esc bricht ab";
-            if (mode == SelectionMode.Window) return size + "   Klicken nimmt das Fenster auf  •  Esc bricht ab";
+            if (mode == SelectionMode.Scroll && !dragging) return size + L.T("   Klicken startet die Scroll-Aufnahme  •  Esc bricht ab");
+            if (mode == SelectionMode.Window) return size + L.T("   Klicken nimmt das Fenster auf  •  Esc bricht ab");
             return size;
         }
 
