@@ -16,8 +16,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyDescription("Screenshots aufnehmen, bearbeiten, durchsuchen und verwalten")]
 [assembly: System.Reflection.AssemblyCompany("Angelo Montesano")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Angelo Montesano")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+// AssemblyVersion lives in Version.cs so release builds can stamp it from the git tag.
 
 namespace ScreenshotDashboard
 {
@@ -29,6 +28,16 @@ namespace ScreenshotDashboard
             if (args.Length == 2 && args[0] == "--export-icon")
             {
                 File.WriteAllBytes(args[1], AppIcon.CreateIco());
+                return 0;
+            }
+            if (args.Length == 2 && args[0] == "--export-logos")
+            {
+                // PNG logos for the Store package (packaging\make-msix.ps1).
+                Directory.CreateDirectory(args[1]);
+                var sizes = new Dictionary<string, int> { { "Square44x44Logo", 44 }, { "Square150x150Logo", 150 }, { "StoreLogo", 50 } };
+                foreach (var kv in sizes)
+                    using (Bitmap bmp = AppIcon.Draw(kv.Value))
+                        bmp.Save(Path.Combine(args[1], kv.Key + ".png"), ImageFormat.Png);
                 return 0;
             }
 
@@ -49,7 +58,7 @@ namespace ScreenshotDashboard
 
                 try
                 {
-                    Application.Run(new App(args.Contains("--tray")));
+                    Application.Run(new App(args.Contains("--tray") || Packaging.LooksLikeLogonStart()));
                 }
                 catch (Exception ex)
                 {
@@ -132,12 +141,15 @@ namespace ScreenshotDashboard
 
             Settings = AppSettings.Load();
             if (!File.Exists(Paths.Settings)) Settings.Save();
-            if (Autostart.IsEnabled()) Autostart.Set(true);
-            string exePath = Application.ExecutablePath;
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate { ShortcutRepair.Run(exePath); });
+            if (!Packaging.IsPackaged)
+            {
+                if (Autostart.IsEnabled()) Autostart.Set(true);
+                string exePath = Application.ExecutablePath;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { ShortcutRepair.Run(exePath); });
+            }
 
             OcrIndex = new OcrIndex();
-            OcrIndex.Load(Settings.GreenshotDataDir);
+            OcrIndex.Load();
             Ocr = new OcrService();
             Ocr.SetMode(Settings.OcrLanguage);
             CaptureLog.Load();
@@ -172,6 +184,37 @@ namespace ScreenshotDashboard
             tooltipTimer.Start();
 
             if (!startedByWindows || Settings.OpenWindowOnStart) ShowWindow(null);
+            ScheduleUpdateCheck();
+        }
+
+        // --- Updates ----------------------------------------------------------
+
+        ToolStripMenuItem updateItem;
+        UpdateInfo availableUpdate;
+
+        // Store installs are updated by the Store. Direct downloads ask GitHub once, a minute after start.
+        void ScheduleUpdateCheck()
+        {
+            if (Packaging.IsPackaged) return;
+            var current = typeof(App).Assembly.GetName().Version;
+            System.Threading.Tasks.Task.Delay(TimeSpan.FromMinutes(1)).ContinueWith(delegate
+            {
+                UpdateInfo found = UpdateCheck.FindNewer(current);
+                if (found == null) return;
+                try { invoker.BeginInvoke(new Action(() => ShowUpdate(found))); }
+                catch (InvalidOperationException) { } // app is closing
+            });
+        }
+
+        void ShowUpdate(UpdateInfo update)
+        {
+            availableUpdate = update;
+            updateItem.Text = "Update auf Version " + update.Version + " herunterladen...";
+            updateItem.Visible = true;
+            tray.BalloonTipTitle = WindowTitle;
+            tray.BalloonTipText = "Version " + update.Version + " ist verfügbar. Klicken, um die Download-Seite zu öffnen.";
+            tray.BalloonTipIcon = ToolTipIcon.Info;
+            tray.ShowBalloonTip(10000);
         }
 
         // --- Tray -------------------------------------------------------------
@@ -206,16 +249,24 @@ namespace ScreenshotDashboard
             menu.Items.Add(new ToolStripSeparator());
             autoOcrItem = new ToolStripMenuItem("Text automatisch erkennen (OCR)", null, delegate { SetAutoOcr(!Settings.AutoOcr); });
             menu.Items.Add(autoOcrItem);
-            autostartItem = new ToolStripMenuItem("Mit Windows starten", null, delegate { Autostart.Set(!Autostart.IsEnabled()); });
+            // A Store package starts with Windows through its StartupTask, which the user switches in Settings.
+            autostartItem = Packaging.IsPackaged
+                ? new ToolStripMenuItem("Mit Windows starten (Einstellungen)...", null, delegate { UpdateCheck.OpenPage("ms-settings:startupapps"); })
+                : new ToolStripMenuItem("Mit Windows starten", null, delegate { Autostart.Set(!Autostart.IsEnabled()); });
             menu.Items.Add(autostartItem);
             menu.Items.Add(new ToolStripSeparator());
+            updateItem = new ToolStripMenuItem("Update herunterladen...", null, delegate
+            {
+                UpdateCheck.OpenPage(availableUpdate != null ? availableUpdate.Url : UpdateCheck.ReleasesPage);
+            }) { Visible = false };
+            menu.Items.Add(updateItem);
             menu.Items.Add(new ToolStripMenuItem("Beenden", null, delegate { ExitApp(); }));
             menu.Opening += delegate
             {
                 captureItems["clicks"].Text = clickRecorder != null && clickRecorder.Running ? "Klickfolge beenden" : "Klickfolge aufnehmen";
                 captureItems["gif"].Text = Capture.GifRunning ? "GIF-Aufnahme beenden" : "Bildschirmvideo (GIF) aufnehmen";
                 autoOcrItem.Checked = Settings.AutoOcr;
-                autostartItem.Checked = Autostart.IsEnabled();
+                if (!Packaging.IsPackaged) autostartItem.Checked = Autostart.IsEnabled();
             };
 
             var icon = new NotifyIcon
@@ -226,6 +277,7 @@ namespace ScreenshotDashboard
                 Visible = true
             };
             icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowWindow(null); };
+            icon.BalloonTipClicked += delegate { if (availableUpdate != null) UpdateCheck.OpenPage(availableUpdate.Url); };
             return icon;
         }
 
@@ -253,7 +305,7 @@ namespace ScreenshotDashboard
                     GermanKeys(combo) + (hotkeyErrors.ContainsKey(kv.Key) ? " (belegt)" : "");
             }
             if (notifyConflicts && hotkeyErrors.Count > 0)
-                Notify("Einige Aufnahme-Tastenkürzel sind schon von einem anderen Programm belegt (z. B. Greenshot). " +
+                Notify("Einige Aufnahme-Tastenkürzel sind schon von einem anderen Programm belegt (z. B. einem anderen Screenshot-Tool). " +
                        "In den Einstellungen ändern oder die Kürzel im anderen Programm abschalten.", false);
         }
 
@@ -535,7 +587,6 @@ namespace ScreenshotDashboard
                     { "ocrLanguage", Ocr.Language },
                     { "ocrLanguages", Ocr.Languages.Select(l => new Dictionary<string, object> { { "tag", l.Key }, { "name", l.Value } }).ToList() },
                     { "ocrError", Ocr.Error },
-                    { "defaultGreenshotDir", Paths.DefaultGreenshotDir },
                     { "hotkeyErrors", hotkeyErrors }
                 };
             }
@@ -553,8 +604,6 @@ namespace ScreenshotDashboard
             incoming.Normalize();
             lock (Settings)
             {
-                Settings.GreenshotEnabled = incoming.GreenshotEnabled;
-                Settings.GreenshotDataDir = incoming.GreenshotDataDir;
                 Settings.Folders = incoming.Folders;
                 Settings.AutoOcr = incoming.AutoOcr;
                 Settings.OcrLanguage = incoming.OcrLanguage;
@@ -634,14 +683,17 @@ namespace ScreenshotDashboard
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string ValueName = "ScreenshotDashboard";
 
+        // Inside a Store package the Run key is virtualised and ignored by Windows; the StartupTask is used instead.
         public static bool IsEnabled()
         {
+            if (Packaging.IsPackaged) return false;
             using (var key = Registry.CurrentUser.OpenSubKey(RunKey))
                 return key != null && key.GetValue(ValueName) != null;
         }
 
         public static void Set(bool enabled)
         {
+            if (Packaging.IsPackaged) return;
             using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
             {
                 if (enabled) key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\" --tray");
@@ -750,11 +802,19 @@ namespace ScreenshotDashboard
             return path;
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool DestroyIcon(IntPtr handle);
+
         public static Icon ForTray()
         {
             int size = SystemInformation.SmallIconSize.Width;
             using (var bmp = Draw(Math.Max(16, size)))
-                return Icon.FromHandle(bmp.GetHicon());
+            {
+                // Icon.FromHandle does not own the handle: copy it, then free the original.
+                IntPtr handle = bmp.GetHicon();
+                try { using (var temp = Icon.FromHandle(handle)) return (Icon)temp.Clone(); }
+                finally { DestroyIcon(handle); }
+            }
         }
 
         // ICO with PNG-compressed frames (supported by Windows Vista and later).

@@ -92,14 +92,17 @@ namespace ScreenshotDashboard
 
         const uint PID_RelaunchCommand = 2, PID_RelaunchIconResource = 3, PID_RelaunchDisplayName = 4, PID_ID = 5;
 
+        // A Store package already has its own identity; overriding it would detach windows and pins from the
+        // package tile and point the relaunch command at a versioned folder that disappears with the next update.
         public static void ForProcess()
         {
+            if (Packaging.IsPackaged) return;
             try { SetCurrentProcessExplicitAppUserModelID(AppId); } catch { }
         }
 
         public static void Apply(IntPtr hwnd, string exePath, string displayName)
         {
-            if (hwnd == IntPtr.Zero) return;
+            if (hwnd == IntPtr.Zero || Packaging.IsPackaged) return;
             IPropertyStore store = null;
             try
             {

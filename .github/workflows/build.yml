@@ -1,0 +1,72 @@
+# Builds on every push and pull request; a tag like v1.2.3 also publishes a GitHub release.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
+          if ($version) { .\build.ps1 -Version $version } else { .\build.ps1 }
+
+      - name: Show version
+        shell: pwsh
+        run: (Get-Item .\ScreenshotDashboard.exe).VersionInfo | Format-List FileVersion, ProductVersion
+
+      # Store package; runs once the Partner Center identity is stored as repository variables.
+      - name: Store package (MSIX)
+        if: github.ref_type == 'tag' && vars.STORE_IDENTITY_NAME != ''
+        shell: pwsh
+        run: >
+          .\packaging\make-msix.ps1 -Version $env:GITHUB_REF_NAME
+          -IdentityName '${{ vars.STORE_IDENTITY_NAME }}'
+          -Publisher '${{ vars.STORE_PUBLISHER }}'
+          -PublisherDisplayName '${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenshotDashboard
+          path: |
+            ScreenshotDashboard.exe
+            ScreenshotDashboard-*.msix
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ScreenshotDashboard
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash .\ScreenshotDashboard.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  ScreenshotDashboard.exe" | Set-Content -Encoding ascii ScreenshotDashboard.exe.sha256
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The .msix (if built) stays a workflow artifact for upload to Partner Center, not a public download.
+          gh release create $env:GITHUB_REF_NAME ScreenshotDashboard.exe ScreenshotDashboard.exe.sha256 `
+            --repo $env:GITHUB_REPOSITORY --title "Screenshot Dashboard $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes

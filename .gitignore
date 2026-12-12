@@ -1,6 +1,8 @@
 # Build output: the exe is published as a release download, not kept in the repository.
 *.exe
 *.pdb
+*.msix
+*.sha256
 src/app.ico.tmp
 
 # Editor and OS clutter

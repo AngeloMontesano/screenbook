@@ -3,12 +3,12 @@ import { initEditor, openEditor, isEditorOpen } from './editor.js';
 const token = new URLSearchParams(location.search).get('t') || '';
 
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-// Stored values stay English (shared with Greenshot); only the display is German.
+// Stored values stay English; only the display is German.
 const MODE_LABELS = { Region: 'Bereich', Window: 'Fenster', 'Full screen': 'Bildschirm', Fullscreen: 'Bildschirm', FullScreen: 'Bildschirm', Scrolling: 'Scrollend', File: 'Datei', GIF: 'GIF-Video', Combined: 'Kombiniert' };
 const META_LABELS = { combined: 'Zusammengesetzt aus', duration: 'Dauer', 'window title': 'Fenstertitel', windowtitle: 'Fenstertitel', app: 'Programm', process: 'Prozess', 'file name': 'Dateiname', folder: 'Ordner', owner: 'Quelle' };
 const modeLabel = (m) => MODE_LABELS[m] || m;
 const PAGE = 300;
-const SOURCE_ICONS = { greenshot: '&#x1F4F7;', folder: '&#x1F4C1;' };
+const SOURCE_ICONS = { folder: '&#x1F4C1;' };
 
 let allEntries = [];
 let filteredEntries = [];
@@ -135,6 +135,12 @@ function flash(msg) {
   clearTimeout(flashTimer);
   flashTimer = setTimeout(updateStatus, 2500);
 }
+
+// Last line of defence for actions without their own try/catch (folder pickers, clipboard, refresh).
+window.addEventListener('unhandledrejection', (ev) => {
+  ev.preventDefault();
+  flash(`Fehler: ${ev.reason?.message || ev.reason || 'unbekannt'}`);
+});
 
 // --- Sidebar ---
 function buildSidebar() {
@@ -322,7 +328,7 @@ function emptyHtml() {
   if (!allEntries.length) {
     msg = sources.length
       ? 'In deinen Quellen wurden noch keine Screenshots gefunden'
-      : 'Keine Quellen eingerichtet. In den Einstellungen Greenshot oder einen Ordner hinzufügen.';
+      : 'Keine Quellen eingerichtet. In den Einstellungen einen Ordner hinzufügen.';
   }
   return `<div class="empty-state"><div class="icon">&#x1F4F7;</div><div class="msg">${esc(msg)}</div></div>`;
 }
@@ -870,16 +876,23 @@ function renderTags(entry) {
   $('tagList').innerHTML = tagCounts().map(([t]) => `<option value="${esc(t)}"></option>`).join('');
 }
 
-async function saveTags(entry, tags) {
-  try {
-    await invoke('tags_set', { id: entry.id, tags });
-    entry.tags = tags;
+// Optimistic: quick Enter-Enter must build on the previous tag, not on the server's last answer.
+// Requests are chained so the server always receives the lists in order.
+let tagQueue = Promise.resolve();
+function saveTags(entry, tags) {
+  const before = entry.tags || [];
+  entry.tags = tags;
+  renderTags(entry);
+  refreshCard(entry.id);
+  buildSidebar();
+  tagQueue = tagQueue.then(() => invoke('tags_set', { id: entry.id, tags })).catch((err) => {
+    entry.tags = before;
     renderTags(entry);
     refreshCard(entry.id);
     buildSidebar();
-  } catch (err) {
     flash(`Tags konnten nicht gespeichert werden: ${err.message}`);
-  }
+  });
+  return tagQueue;
 }
 
 $('tagInput').addEventListener('keydown', (ev) => {
@@ -1687,10 +1700,6 @@ function closeSettings() {
 
 function renderSettings() {
   const s = settingsDraft.settings;
-  $('setGreenshotEnabled').checked = s.GreenshotEnabled;
-  $('setGreenshotDir').textContent = s.GreenshotDataDir;
-  $('setGreenshotDir').title = s.GreenshotDataDir;
-  $('setGreenshotEnabled').closest('.source-row').classList.toggle('disabled', !s.GreenshotEnabled);
   $('setAutoOcr').checked = s.AutoOcr;
   const langs = settingsDraft.ocrLanguages;
   $('setOcrLanguage').innerHTML = (langs.length > 1 ? '<option value="auto">Automatisch</option>' : '') +
@@ -1765,19 +1774,10 @@ $('folderList').addEventListener('click', (ev) => {
   renderSettings();
 });
 
-$('setGreenshotEnabled').onchange = (ev) => { settingsDraft.settings.GreenshotEnabled = ev.target.checked; renderSettings(); };
 $('setAutoOcr').onchange = (ev) => { settingsDraft.settings.AutoOcr = ev.target.checked; };
 $('setOcrLanguage').onchange = (ev) => { settingsDraft.settings.OcrLanguage = ev.target.value; };
 $('setOpenOnStart').onchange = (ev) => { settingsDraft.settings.OpenWindowOnStart = ev.target.checked; };
 $('setStartWithWindows').onchange = (ev) => { settingsDraft.startWithWindows = ev.target.checked; };
-
-$('btnPickGreenshot').onclick = async () => {
-  const path = await invoke('pick_folder', { initial: settingsDraft.settings.GreenshotDataDir });
-  if (path && settingsDraft) {
-    settingsDraft.settings.GreenshotDataDir = path;
-    renderSettings();
-  }
-};
 
 $('btnAddFolder').onclick = () => addFolderToDraft();
 $('btnSettingsClose').onclick = closeSettings;

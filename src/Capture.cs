@@ -125,23 +125,32 @@ namespace ScreenshotDashboard
         public static Bitmap Capture(Rectangle area)
         {
             var bmp = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb);
-            using (var g = Graphics.FromImage(bmp))
+            bool ok = false;
+            try
             {
-                IntPtr target = g.GetHdc();
-                IntPtr screen = CaptureNative.GetDC(IntPtr.Zero);
-                try
+                using (var g = Graphics.FromImage(bmp))
                 {
-                    if (!CaptureNative.BitBlt(target, 0, 0, area.Width, area.Height, screen, area.X, area.Y,
-                            CaptureNative.SRCCOPY | CaptureNative.CAPTUREBLT))
-                        throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+                    IntPtr target = g.GetHdc();
+                    IntPtr screen = CaptureNative.GetDC(IntPtr.Zero);
+                    try
+                    {
+                        if (!CaptureNative.BitBlt(target, 0, 0, area.Width, area.Height, screen, area.X, area.Y,
+                                CaptureNative.SRCCOPY | CaptureNative.CAPTUREBLT))
+                            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+                    }
+                    finally
+                    {
+                        CaptureNative.ReleaseDC(IntPtr.Zero, screen);
+                        g.ReleaseHdc(target);
+                    }
                 }
-                finally
-                {
-                    CaptureNative.ReleaseDC(IntPtr.Zero, screen);
-                    g.ReleaseHdc(target);
-                }
+                ok = true;
+                return bmp;
             }
-            return bmp;
+            finally
+            {
+                if (!ok) bmp.Dispose(); // a failed grab must not leak a full-screen bitmap
+            }
         }
 
         public static Bitmap Crop(Bitmap source, Rectangle area)
@@ -268,18 +277,21 @@ namespace ScreenshotDashboard
 
         public void Add(string path, Dictionary<string, object> info)
         {
-            string json;
             lock (sync)
             {
                 entries[Path.GetFullPath(path).ToLowerInvariant()] = info;
-                json = Json.Serialize(entries);
+                Save();
             }
-            try { Json.WriteAtomic(FilePath, json); } catch (Exception ex) { Errors.Log(ex, "Saving capture log"); }
+        }
+
+        // Called under the lock, so writes land in the same order as the changes.
+        void Save()
+        {
+            try { Json.WriteAtomic(FilePath, Json.Serialize(entries)); } catch (Exception ex) { Errors.Log(ex, "Saving capture log"); }
         }
 
         public void Move(string oldPath, string newPath)
         {
-            string json;
             lock (sync)
             {
                 Dictionary<string, object> d;
@@ -287,9 +299,8 @@ namespace ScreenshotDashboard
                 if (!entries.TryGetValue(key, out d)) return;
                 entries.Remove(key);
                 entries[Path.GetFullPath(newPath).ToLowerInvariant()] = d;
-                json = Json.Serialize(entries);
+                Save();
             }
-            try { Json.WriteAtomic(FilePath, json); } catch (Exception ex) { Errors.Log(ex, "Saving capture log"); }
         }
 
         public Dictionary<string, object> Get(string fullPath)
@@ -670,7 +681,7 @@ namespace ScreenshotDashboard
             }
         }
 
-        // Greenshot-compatible name so the library parses time and window title back out.
+        // "yyyy-MM-dd HH_mm_ss-Title" name, so the library parses time and window title back out.
         // A PNG composed in the dashboard (several screenshots in one image) becomes a new capture.
         public string SaveComposite(byte[] png, string title, int count)
         {

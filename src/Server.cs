@@ -36,16 +36,33 @@ namespace ScreenshotDashboard
             Token = Guid.NewGuid().ToString("N");
         }
 
+        static bool FixedTimeEquals(string a, string b)
+        {
+            if (a == null || b == null || a.Length != b.Length) return false;
+            int diff = 0;
+            for (int i = 0; i < a.Length; i++) diff |= a[i] ^ b[i];
+            return diff == 0;
+        }
+
+        // The probed port can be taken by someone else before we bind it, so try a few.
         public void Start()
         {
-            var probe = new TcpListener(IPAddress.Loopback, 0);
-            probe.Start();
-            Port = ((IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
+            for (int attempt = 1; ; attempt++)
+            {
+                var probe = new TcpListener(IPAddress.Loopback, 0);
+                probe.Start();
+                Port = ((IPEndPoint)probe.LocalEndpoint).Port;
+                probe.Stop();
 
-            listener = new HttpListener();
-            listener.Prefixes.Add(BaseUrl);
-            listener.Start();
+                listener = new HttpListener();
+                listener.Prefixes.Add(BaseUrl);
+                try { listener.Start(); break; }
+                catch (HttpListenerException)
+                {
+                    listener.Close();
+                    if (attempt >= 5) throw;
+                }
+            }
             new Thread(Loop) { IsBackground = true, Name = "HTTP" }.Start();
         }
 
@@ -60,7 +77,13 @@ namespace ScreenshotDashboard
             {
                 HttpListenerContext ctx;
                 try { ctx = listener.GetContext(); }
-                catch { break; }
+                catch (Exception ex)
+                {
+                    if (!listener.IsListening) break; // stopped on exit
+                    Errors.Log(ex, "HTTP accept");
+                    Thread.Sleep(100);
+                    continue;
+                }
                 ThreadPool.QueueUserWorkItem(Handle, ctx);
             }
         }
@@ -82,7 +105,7 @@ namespace ScreenshotDashboard
             if (isPrivate)
             {
                 string given = ctx.Request.Headers["X-Token"] ?? ctx.Request.QueryString["t"];
-                if (given != Token)
+                if (!ctx.Request.IsLocal || !FixedTimeEquals(given, Token))
                 {
                     SendText(ctx, 403, "Forbidden", "text/plain");
                     return;
@@ -383,12 +406,21 @@ namespace ScreenshotDashboard
                         failed.Add((shot == null ? id : Path.GetFileName(shot.FilePath)) + ": Datei nicht gefunden");
                         continue;
                     }
+                    if (!HasRecycleBin(shot.FilePath))
+                    {
+                        // Windows would delete these permanently without asking; leave that decision to the user.
+                        failed.Add(Path.GetFileName(shot.FilePath) + ": liegt auf einem Netz- oder Wechsellaufwerk ohne Papierkorb, bitte im Explorer löschen");
+                        continue;
+                    }
                     try
                     {
                         Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(shot.FilePath,
                             Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
                             Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
                         deleted.Add(id);
+                        // The saved original may show what the user blurred out: it goes too, with notes and OCR text.
+                        try { app.Edits.Forget(id); } catch (Exception ex) { Errors.Log(ex, "Forgetting edits of " + id); }
+                        app.OcrIndex.Remove(id);
                     }
                     catch (Exception ex)
                     {
@@ -396,8 +428,21 @@ namespace ScreenshotDashboard
                     }
                 }
             }
+            if (deleted.Count > 0) app.Notes.Remove(deleted);
             app.Library.RequestScan(0);
             return new Dictionary<string, object> { { "deleted", deleted }, { "failed", failed } };
+        }
+
+        // Only local fixed disks have a recycle bin; on network shares and USB sticks "delete" is final.
+        static bool HasRecycleBin(string path)
+        {
+            try
+            {
+                string full = Path.GetFullPath(path);
+                if (full.StartsWith(@"\\")) return false;
+                return new DriveInfo(Path.GetPathRoot(full)).DriveType == DriveType.Fixed;
+            }
+            catch { return false; }
         }
 
         static List<string> Strings(object value)
@@ -446,6 +491,11 @@ namespace ScreenshotDashboard
             res.StatusCode = status;
             res.ContentType = type;
             res.Headers["Cache-Control"] = cache;
+            // Defence in depth: the page loads nothing from outside, so forbid it outright.
+            res.Headers["X-Content-Type-Options"] = "nosniff";
+            res.Headers["Referrer-Policy"] = "no-referrer";
+            res.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
+                "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
             res.ContentLength64 = bytes.Length;
             res.OutputStream.Write(bytes, 0, bytes.Length);
             res.OutputStream.Close();

@@ -1,5 +1,8 @@
 # Builds ScreenshotDashboard.exe with the C# compiler that ships with Windows (.NET Framework 4.x).
 # No SDK, Visual Studio or internet connection needed.
+#   .\build.ps1                    local build, version from src\Version.cs
+#   .\build.ps1 -Version 1.2.3     release build, version stamped into the exe
+param([string]$Version)
 $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
@@ -7,7 +10,18 @@ $csc  = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $out  = Join-Path $root 'ScreenshotDashboard.exe'
 $ico  = Join-Path $root 'src\app.ico'
 
-$sources   = @(Get-ChildItem (Join-Path $root 'src') -Filter *.cs | ForEach-Object { $_.FullName })
+$sources = @(Get-ChildItem (Join-Path $root 'src') -Filter *.cs | ForEach-Object { $_.FullName })
+if ($Version) {
+    $Version = $Version.TrimStart('v')
+    if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3 (got '$Version')" }
+    $stamp = Join-Path $env:TEMP 'ScreenshotDashboard-Version.cs'
+    Set-Content -Path $stamp -Encoding UTF8 -Value @(
+        "[assembly: System.Reflection.AssemblyVersion(""$Version.0"")]"
+        "[assembly: System.Reflection.AssemblyFileVersion(""$Version.0"")]"
+        "[assembly: System.Reflection.AssemblyInformationalVersion(""$Version"")]"
+    )
+    $sources = @($sources | Where-Object { (Split-Path $_ -Leaf) -ne 'Version.cs' }) + $stamp
+}
 $resources = @(Get-ChildItem (Join-Path $root 'web') -File | ForEach-Object { "/resource:$($_.FullName),web/$($_.Name)" })
 $common = @(
     '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/codepage:65001',

@@ -22,16 +22,17 @@ namespace ScreenshotDashboard
         public static string EdgeProfile { get { return Path.Combine(Local, "EdgeProfile"); } }
         public static string Instance { get { return Path.Combine(Local, "instance.json"); } }
         public static string ErrorLog { get { return Path.Combine(Local, "error.log"); } }
-        public static string DefaultBackupFolder { get { return Path.Combine(Roaming, "backups"); } }
-
-        public static string DefaultGreenshotDir
+        // A Store package keeps AppData private and deletes it on uninstall, so its backups go to Documents.
+        public static string DefaultBackupFolder
         {
             get
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "Greenshot", "DashboardPlugin");
+                return Packaging.IsPackaged
+                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Screenshot Dashboard", "Backups")
+                    : Path.Combine(Roaming, "backups");
             }
         }
+
 
         public static string DefaultScreenshotFolder
         {
@@ -79,7 +80,7 @@ namespace ScreenshotDashboard
             try { return Convert.ToInt64(v, CultureInfo.InvariantCulture); } catch { return 0; }
         }
 
-        // Greenshot writes the database while we read it.
+        // Other programs may write the file while we read it.
         public static string ReadShared(string path)
         {
             using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
@@ -87,20 +88,39 @@ namespace ScreenshotDashboard
                 return reader.ReadToEnd();
         }
 
+        static readonly Dictionary<string, object> fileLocks = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+
+        static object LockFor(string path)
+        {
+            lock (fileLocks)
+            {
+                object l;
+                if (!fileLocks.TryGetValue(path, out l)) fileLocks[path] = l = new object();
+                return l;
+            }
+        }
+
+        // One writer per file at a time, each with its own temp file, so parallel requests never collide.
         public static void WriteAtomic(string path, string text)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string tmp = path + ".tmp";
-            File.WriteAllText(tmp, text, new UTF8Encoding(false));
-            try
+            lock (LockFor(path))
             {
-                if (File.Exists(path)) File.Replace(tmp, path, null);
-                else File.Move(tmp, path);
-            }
-            catch (IOException)
-            {
-                File.Copy(tmp, path, true);
-                File.Delete(tmp);
+                string tmp = path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
+                File.WriteAllText(tmp, text, new UTF8Encoding(false));
+                try
+                {
+                    if (File.Exists(path)) File.Replace(tmp, path, null);
+                    else File.Move(tmp, path);
+                }
+                catch (IOException)
+                {
+                    File.Copy(tmp, path, true);
+                }
+                finally
+                {
+                    try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                }
             }
         }
     }

@@ -76,6 +76,11 @@ let drag = null;
 let cropDraft = null;
 let editingText = null;
 let lastUndoKey = '';
+let loadSeq = 0;
+let saving = false;
+// Chromium refuses canvases above these limits; such images cannot be edited.
+const MAX_CANVAS_SIDE = 32767;
+const MAX_CANVAS_AREA = 268435456;
 let lastUndoTime = 0;
 // Text capture tool: the dragged area, the OCR words inside it and their joined text.
 let ocrDraft = null;
@@ -227,13 +232,22 @@ export async function openEditor(id) {
     return;
   }
 
+  // Rapid clicks start several loads; only the newest may replace the open document.
+  const seq = ++loadSeq;
   let res;
   try { res = await api.invoke('edit_load', { id }); }
-  catch (err) { api.flash(`Bearbeiten nicht möglich: ${err.message}`); return; }
+  catch (err) { if (seq === loadSeq) api.flash(`Bearbeiten nicht möglich: ${err.message}`); return; }
 
   let image;
   try { image = await loadImage(`/original/${encodeURIComponent(id)}?t=${encodeURIComponent(api.token)}&v=${Date.now()}`); }
-  catch { api.flash('Bild konnte nicht geladen werden'); return; }
+  catch { if (seq === loadSeq) api.flash('Bild konnte nicht geladen werden'); return; }
+  if (seq !== loadSeq) return;
+  if (image.naturalWidth > MAX_CANVAS_SIDE || image.naturalHeight > MAX_CANVAS_SIDE ||
+      image.naturalWidth * image.naturalHeight > MAX_CANVAS_AREA) {
+    api.flash('Das Bild ist zu groß für den Editor (max. 32.000 Pixel Kantenlänge)');
+    if (!isEditorOpen()) api.onClosed(id);
+    return;
+  }
 
   entry = target;
   img = image;
@@ -307,6 +321,7 @@ function restoreSnapshot(json) {
 }
 
 function undo() {
+  if (drag) return; // undoing mid-drag would leave the drag pointing at a removed object
   finishTextEdit();
   if (!undoStack.length) return;
   redoStack.push(snapshot());
@@ -314,7 +329,7 @@ function undo() {
 }
 
 function redo() {
-  if (!redoStack.length) return;
+  if (drag || !redoStack.length) return;
   undoStack.push(snapshot());
   restoreSnapshot(redoStack.pop());
 }
@@ -1378,7 +1393,9 @@ async function runRedact() {
   const btn = propsEl.querySelector('[data-act="redact-run"]');
   if (btn) { btn.disabled = true; btn.textContent = 'Text wird erkannt...'; }
   try {
-    const lines = await api.invoke('ocr_words', { id: entry.id });
+    const id = entry.id;
+    const lines = await api.invoke('ocr_words', { id });
+    if (!entry || entry.id !== id) return; // another image was opened meanwhile
     const cats = { ...DEFAULTS.redact, ...(defaults.redact || {}) };
     const boxes = findSensitive(lines, cats);
     const existing = doc.objects.filter(o => o.type === 'blur').map(norm);
@@ -1581,26 +1598,35 @@ function exportCanvas() {
 const toBlob = (c) => new Promise((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('Bild konnte nicht erzeugt werden'))), 'image/png'));
 
 async function save() {
+  if (saving || !entry) return; // Ctrl+S while a save is running
   finishTextEdit();
+  saving = true;
   const btn = $('edSave');
   btn.disabled = true;
   btn.textContent = 'Speichert...';
+  // Take everything up front: the user may switch images while the requests run.
+  const id = entry.id;
+  const json = snapshot();
   try {
     const blob = await toBlob(exportCanvas());
-    const res = await fetch(`/api/edit_image?id=${encodeURIComponent(entry.id)}`, {
+    // Annotations first: if the image write then fails, the next save still has the newest annotations.
+    await api.invoke('edit_doc', { id, doc: json });
+    const res = await fetch(`/api/edit_image?id=${encodeURIComponent(id)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'image/png', 'X-Token': api.token },
       body: blob,
     });
     if (!res.ok) throw new Error(await res.text());
-    await api.invoke('edit_doc', { id: entry.id, doc: snapshot() });
-    savedJson = snapshot();
-    updateEditedState(true);
+    if (entry && entry.id === id) {
+      savedJson = json;
+      updateEditedState(true);
+    }
     toast('Gespeichert');
-    api.onSaved(entry.id);
+    api.onSaved(id);
   } catch (err) {
     toast(`Speichern fehlgeschlagen: ${err.message}`, true);
   } finally {
+    saving = false;
     btn.disabled = false;
     btn.textContent = 'Speichern';
   }

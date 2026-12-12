@@ -30,8 +30,6 @@ namespace ScreenshotDashboard
 
     public class AppSettings
     {
-        public bool GreenshotEnabled { get; set; }
-        public string GreenshotDataDir { get; set; }
         public List<FolderSource> Folders { get; set; }
         public bool AutoOcr { get; set; }
         public string OcrLanguage { get; set; }
@@ -66,8 +64,6 @@ namespace ScreenshotDashboard
 
         public AppSettings()
         {
-            GreenshotEnabled = true;
-            GreenshotDataDir = Paths.DefaultGreenshotDir;
             Folders = new List<FolderSource>();
             BackupEnabled = true;
             BackupFolder = Paths.DefaultBackupFolder;
@@ -114,7 +110,6 @@ namespace ScreenshotDashboard
 
         public void Normalize()
         {
-            if (string.IsNullOrWhiteSpace(GreenshotDataDir)) GreenshotDataDir = Paths.DefaultGreenshotDir;
             if (string.IsNullOrWhiteSpace(BackupFolder)) BackupFolder = Paths.DefaultBackupFolder;
             if (BackupKeep < 1 || BackupKeep > 365) BackupKeep = 10;
             if (string.IsNullOrWhiteSpace(CaptureFolder)) CaptureFolder = Paths.DefaultScreenshotFolder;
@@ -140,7 +135,7 @@ namespace ScreenshotDashboard
 
     public class Shot
     {
-        public string Id, Source, SourceName, FilePath, ThumbPath, Title, CaptureMode;
+        public string Id, Source, SourceName, FilePath, Title, CaptureMode;
         public DateTime CaptureTime;
         public int Width, Height;
         public long FileSizeBytes;
@@ -233,18 +228,6 @@ namespace ScreenshotDashboard
             var list = new List<Shot>();
             var info = new List<Dictionary<string, object>>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            if (s.GreenshotEnabled)
-            {
-                bool exists = File.Exists(Path.Combine(s.GreenshotDataDir, "screenshots.json"));
-                var greenshot = exists ? LoadGreenshot(s.GreenshotDataDir) : new List<Shot>();
-                foreach (var shot in greenshot)
-                {
-                    list.Add(shot);
-                    if (!string.IsNullOrEmpty(shot.FilePath)) seen.Add(FullPath(shot.FilePath));
-                }
-                info.Add(SourceInfo("greenshot", "Greenshot", "greenshot", s.GreenshotDataDir, greenshot.Count, exists));
-            }
 
             foreach (var folder in s.Folders)
             {
@@ -425,86 +408,6 @@ namespace ScreenshotDashboard
             }
         }
 
-        static List<Shot> LoadGreenshot(string dir)
-        {
-            var result = new List<Shot>();
-            object parsed;
-            try { parsed = Json.Parse(Json.ReadShared(Path.Combine(dir, "screenshots.json"))); }
-            catch (Exception ex)
-            {
-                Errors.Log(ex, "Reading Greenshot database");
-                return result;
-            }
-
-            var items = parsed as object[];
-            if (items == null)
-            {
-                var list = parsed as ArrayList;
-                if (list == null) return result;
-                items = list.ToArray();
-            }
-
-            string thumbDir = Path.Combine(dir, "thumbnails");
-            string captureDir = Path.Combine(dir, "captures");
-
-            foreach (object o in items)
-            {
-                var d = o as Dictionary<string, object>;
-                if (d == null) continue;
-                string id = Json.Str(d, "Id");
-                if (string.IsNullOrEmpty(id)) continue;
-
-                string file = Json.Str(d, "FilePath");
-                if (string.IsNullOrEmpty(file) || !File.Exists(file))
-                {
-                    string capture = Path.Combine(captureDir, id + ".png");
-                    if (File.Exists(capture)) file = capture;
-                }
-                // Deleted screenshots stay in Greenshot's database; hide them.
-                if (string.IsNullOrEmpty(file) || !File.Exists(file)) continue;
-
-                string thumbName = Json.Str(d, "ThumbnailFileName");
-                if (string.IsNullOrEmpty(thumbName)) thumbName = id + ".png";
-
-                var meta = new Dictionary<string, string>();
-                var md = Json.Get(d, "MetaData") as Dictionary<string, object>;
-                if (md != null)
-                    foreach (var kv in md)
-                        meta[kv.Key] = kv.Value == null ? "" : Convert.ToString(kv.Value, CultureInfo.InvariantCulture);
-
-                result.Add(new Shot
-                {
-                    Id = id,
-                    Source = "greenshot",
-                    SourceName = "Greenshot",
-                    FilePath = file,
-                    ThumbPath = Path.Combine(thumbDir, Path.GetFileName(thumbName)),
-                    Title = Json.Str(d, "Title"),
-                    CaptureMode = Json.Str(d, "CaptureMode"),
-                    CaptureTime = ParseTime(Json.Get(d, "CaptureTime")),
-                    Width = (int)Json.Num(d, "Width"),
-                    Height = (int)Json.Num(d, "Height"),
-                    FileSizeBytes = Json.Num(d, "FileSizeBytes"),
-                    MetaData = meta
-                });
-            }
-            return result;
-        }
-
-        static DateTime ParseTime(object value)
-        {
-            if (value is DateTime)
-            {
-                var t = (DateTime)value;
-                return t.Kind == DateTimeKind.Utc ? t.ToLocalTime() : t;
-            }
-            var s = value as string;
-            DateTimeOffset dto;
-            if (s != null && DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out dto))
-                return dto.LocalDateTime;
-            return DateTime.MinValue;
-        }
-
         // --- Dimension cache ------------------------------------------------
 
         void ReadDimensions(FileInfo fi, out int w, out int h)
@@ -587,8 +490,6 @@ namespace ScreenshotDashboard
                 foreach (var w in watchers) w.Dispose();
                 watchers.Clear();
                 if (s == null) return;
-                if (s.GreenshotEnabled && Directory.Exists(s.GreenshotDataDir))
-                    AddWatcher(s.GreenshotDataDir, "screenshots.json", false);
                 foreach (var f in s.Folders)
                     if (f.Enabled && Directory.Exists(f.Path)) AddWatcher(f.Path, "*", f.Recursive);
             }
@@ -622,9 +523,6 @@ namespace ScreenshotDashboard
 
         public string ThumbnailFile(Shot shot)
         {
-            // Greenshot's own thumbnail shows the unedited image.
-            bool edited = IsEdited != null && IsEdited(shot.Id);
-            if (!edited && !string.IsNullOrEmpty(shot.ThumbPath) && File.Exists(shot.ThumbPath)) return shot.ThumbPath;
             if (string.IsNullOrEmpty(shot.FilePath) || !File.Exists(shot.FilePath)) return null;
 
             string cache = Path.Combine(Paths.Thumbs, shot.Id + ".jpg");
@@ -635,9 +533,13 @@ namespace ScreenshotDashboard
             {
                 if (File.Exists(cache) && File.GetLastWriteTimeUtc(cache) >= sourceTime) return cache;
                 Directory.CreateDirectory(Paths.Thumbs);
+                // Written aside and moved in, so the unlocked check above never sees a half-written file.
+                string tmp = cache + ".tmp";
                 using (var src = Imaging.Load(shot.FilePath))
                 using (var thumb = Imaging.Fit(src, 360, 260))
-                    Imaging.SaveJpeg(thumb, cache, 85);
+                    Imaging.SaveJpeg(thumb, tmp, 85);
+                if (File.Exists(cache)) File.Replace(tmp, cache, null);
+                else File.Move(tmp, cache);
             }
             return cache;
         }
