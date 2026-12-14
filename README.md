@@ -139,7 +139,7 @@ Requires only Windows 10 or 11 with the .NET Framework 4.x that ships with it. N
 
 The script compiles `src\*.cs` with the in-box `csc.exe`, embeds the files from `web\` as resources and writes `Screenbook.exe`. A running exe is renamed first, so the build also works while the app is open.
 
-Start `Screenbook.exe`. It lives in the tray; the window is an Edge app window served from localhost. Settings, recognised text, notes and backups are stored per user under `%APPDATA%\Screenbook` and `%LOCALAPPDATA%\Screenbook`. Up to version 1.2 the app was called Screenshot Dashboard (`ScreenshotDashboard.exe`, data folders of the same name); version 1.3 moves the folders and renames the exe on its first start (`src\Rename.cs`). Releases also carry the exe as `ScreenshotDashboard.exe`, because versions up to 1.2.1 look for that name when they update themselves.
+Start `Screenbook.exe`. It lives in the tray; the window is an Edge app window served from localhost. Settings, recognised text, notes and backups are stored per user under `%APPDATA%\Screenbook` and `%LOCALAPPDATA%\Screenbook`. Up to version 1.2 the app was called Screenshot Dashboard (`ScreenshotDashboard.exe`, data folders of the same name); version 1.3 moves the folders and renames the exe on its first start (`src\Rename.cs`). Versions up to 1.2.1 look for `ScreenshotDashboard.exe` when they update themselves; releases after 1.4.0 no longer carry it, so update those by hand.
 
 </details>
 
