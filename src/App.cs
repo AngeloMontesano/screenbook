@@ -162,8 +162,12 @@ namespace Screenbook
         ToolStripMenuItem autoOcrItem, autostartItem;
         string pendingAction;
 
+        // The running instance, for windows that are not handed the app (PinWindow).
+        public static App Current { get; private set; }
+
         public App(bool startedByWindows)
         {
+            Current = this;
             Directory.CreateDirectory(Paths.Roaming);
             Directory.CreateDirectory(Paths.Local);
 
@@ -488,6 +492,56 @@ namespace Screenbook
             try { Edits.Rename(shot.Id, newId); } catch (Exception ex) { Errors.Log(ex, "Moving edit data"); }
         }
 
+        // Thread-safe copy of the default copy effects.
+        public EffectSettings CopyEffects
+        {
+            get { lock (Settings) return Settings.Effects.Copy(); }
+        }
+
+        public void SetEffects(EffectSettings fx)
+        {
+            fx.Normalize();
+            lock (Settings)
+            {
+                Settings.Effects = fx;
+                Settings.Save();
+            }
+        }
+
+        // The effects an image gets when it is copied. Files never carry them, except images saved by an
+        // older editor (document version 1) with effects on: those are baked in and copied as they are.
+        public EffectSettings EffectsFor(string id)
+        {
+            if (id == null || !Edits.IsEdited(id)) return CopyEffects;
+            Dictionary<string, object> doc = null;
+            try
+            {
+                string json = Edits.LoadDoc(id);
+                if (json != null) doc = Json.Deserialize<Dictionary<string, object>>(json);
+            }
+            catch (Exception ex) { Errors.Log(ex, "Reading edit document"); }
+            if (doc == null) return CopyEffects;
+            var frame = Json.Get(doc, "frame") as Dictionary<string, object>;
+            Func<string, bool> on = key => frame != null && Json.Str(frame, key) == "True";
+            bool anyOn = on("shadow") || on("rounded") || on("border") || on("torn");
+            if (Json.Num(doc, "version") < 2) return anyOn ? null : CopyEffects;
+            if (frame == null) return CopyEffects;   // never chose effects in the editor: the default
+            var fx = new EffectSettings
+            {
+                Shadow = on("shadow"), ShadowStyle = Json.Str(frame, "shadowStyle"),
+                Rounded = on("rounded"), Border = on("border"), Torn = on("torn")
+            };
+            fx.Normalize();
+            return fx;
+        }
+
+        // The clipboard needs the STA UI thread; errors reach the caller.
+        public void CopyFileToClipboard(string path, string id)
+        {
+            var fx = EffectsFor(id);
+            invoker.Invoke(new Action(() => ImageEffects.CopyFileToClipboard(path, fx)));
+        }
+
         // Runs on the UI thread and waits; COM automation and windows must live there.
         public void OnUi(Action action)
         {
@@ -761,6 +815,7 @@ namespace Screenbook
                 Settings.CleanupFolder = incoming.CleanupFolder;
                 Settings.AutoUpdateCheck = incoming.AutoUpdateCheck;
                 Settings.Language = incoming.Language;
+                Settings.Effects = incoming.Effects;
                 Settings.Save();
             }
             bool languageChanged = L.Code != Settings.Language;

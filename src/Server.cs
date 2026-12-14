@@ -324,10 +324,28 @@ namespace Screenbook
                 case "pin":
                 {
                     var shot = RequireFile(args);
-                    app.OnUi(() => new PinWindow(shot.FilePath, shot.Title ?? "").Show());
+                    app.OnUi(() => new PinWindow(shot.FilePath, shot.Title ?? "", shot.Id).Show());
                     SendJson(ctx, null);
                     return;
                 }
+                case "copy_image":
+                {
+                    var shot = RequireFile(args);
+                    app.CopyFileToClipboard(shot.FilePath, shot.Id);
+                    SendJson(ctx, null);
+                    return;
+                }
+                case "effects_set":
+                    app.SetEffects(new EffectSettings
+                    {
+                        Shadow = Json.Str(args, "shadow") == "True",
+                        ShadowStyle = Json.Str(args, "shadowStyle"),
+                        Rounded = Json.Str(args, "rounded") == "True",
+                        Border = Json.Str(args, "border") == "True",
+                        Torn = Json.Str(args, "torn") == "True"
+                    });
+                    SendJson(ctx, null);
+                    return;
                 case "note_set":
                 {
                     string id = Json.Str(args, "id");

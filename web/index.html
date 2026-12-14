@@ -316,6 +316,33 @@
         </section>
 
         <section class="settings-section">
+          <h3>Effekte beim Kopieren</h3>
+          <div class="setting-row">
+            <div><div>Schatten</div><small>Unten rechts lässt das Bild oben und links bündig</small></div>
+            <div class="fx-shadow-ctl">
+              <select class="toolbar-select" id="setFxShadowStyle">
+                <option value="br">Unten rechts</option>
+                <option value="all">Rundum</option>
+              </select>
+              <label class="switch"><input type="checkbox" id="setFxShadow" /><span></span></label>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>Abgerundete Ecken</div>
+            <label class="switch"><input type="checkbox" id="setFxRounded" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div>Rand</div>
+            <label class="switch"><input type="checkbox" id="setFxBorder" /><span></span></label>
+          </div>
+          <div class="setting-row">
+            <div>Abgerissene Kante unten</div>
+            <label class="switch"><input type="checkbox" id="setFxTorn" /><span></span></label>
+          </div>
+          <p class="hint">Gilt für jedes Kopieren in die Zwischenablage (nach der Aufnahme, „Bild kopieren“, Vorschau, angeheftete Bilder). Die gespeicherte Datei bleibt ohne Effekte. Im Editor kann jedes Bild eigene Effekte bekommen.</p>
+        </section>
+
+        <section class="settings-section">
           <h3>Texterkennung (OCR)</h3>
           <div class="setting-row">
             <div><div>Text in neuen Screenshots automatisch erkennen</div><small id="ocrLangInfo"></small></div>

@@ -673,3 +673,7 @@ body {
 .settings-credit { margin-right: auto; display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-muted); }
 .settings-credit .signature { font-size: 15px; }
 [hidden] { display: none !important; }
+
+/* Settings: shadow style next to its switch */
+.fx-shadow-ctl { display: flex; align-items: center; gap: 10px; }
+.fx-shadow-ctl select:disabled { opacity: 0.5; }

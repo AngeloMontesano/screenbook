@@ -101,6 +101,12 @@
     'In die Zwischenablage kopieren': 'Copy to the clipboard',
     'Jede Aufnahme liegt auch in der Zwischenablage, bereit zum Einfügen': 'Every capture is also on the clipboard, ready to paste',
     'Vorschau nach der Aufnahme zeigen': 'Show a preview after the capture',
+    'Gilt beim Kopieren. Die gespeicherte Datei bleibt ohne Effekte.': 'Applies when copying. The saved file stays without effects.',
+    'Effekte beim Kopieren': 'Effects when copying', 'Unten rechts': 'Bottom right', 'Rundum': 'All around',
+    'Unten rechts lässt das Bild oben und links bündig': 'Bottom right keeps the image flush at the top and left',
+    'Gilt für jedes Kopieren in die Zwischenablage (nach der Aufnahme, „Bild kopieren“, Vorschau, angeheftete Bilder). Die gespeicherte Datei bleibt ohne Effekte. Im Editor kann jedes Bild eigene Effekte bekommen.':
+      'Applies to every copy to the clipboard (after a capture, “Copy image”, preview, pinned images). The saved file stays without effects. In the editor each image can get effects of its own.',
+    'Als Standard für alle Kopien': 'Use as default for all copies', 'Als Standard gespeichert': 'Saved as default',
     'Kleine Karte mit Kopieren, Öffnen, Ordner und Löschen': 'Small card with copy, open, folder and delete',
     'Tastenkürzel anklicken und neue Tastenkombination drücken. Rücktaste entfernt das Kürzel. Ein Kürzel, das schon ein anderes Programm belegt, kann nicht registriert werden.':
       'Click a shortcut and press the new key combination. Backspace removes the shortcut. A shortcut that another program already uses cannot be registered.',

@@ -38,9 +38,11 @@ namespace Screenbook
         float zoom;
         Point dragStart;
         bool dragging;
+        readonly string id;   // for the effects this image gets when copied
 
-        public PinWindow(string path, string title)
+        public PinWindow(string path, string title, string id = null)
         {
+            this.id = id;
             image = Imaging.Load(path);
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = true;
@@ -56,7 +58,7 @@ namespace Screenbook
             ApplySize();
             Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
 
-            menu.Items.Add(L.T("In die Zwischenablage kopieren"), null, delegate { Clipboard.SetImage(image); });
+            menu.Items.Add(L.T("In die Zwischenablage kopieren"), null, delegate { CopyImage(); });
             menu.Items.Add(L.T("Originalgröße (100 %)"), null, delegate { zoom = 1f; ApplySize(); });
             var opacity = new ToolStripMenuItem("Deckkraft");
             foreach (int p in new[] { 100, 85, 70, 50, 30 })
@@ -120,7 +122,21 @@ namespace Screenbook
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) Close();
-            else if (e.Control && e.KeyCode == Keys.C) Clipboard.SetImage(image);
+            else if (e.Control && e.KeyCode == Keys.C) CopyImage();
+        }
+
+        void CopyImage()
+        {
+            try
+            {
+                var app = App.Current;
+                ImageEffects.CopyToClipboard(image, app == null ? null : app.EffectsFor(id));
+            }
+            catch (Exception ex)
+            {
+                Errors.Log(ex, "Clipboard");
+                MessageBox.Show(this, Errors.Message(ex), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         protected override void Dispose(bool disposing)

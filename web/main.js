@@ -946,24 +946,13 @@ $('btnCopyImage').onclick = async () => {
   const entry = findEntry(selectedId);
   if (!entry) return;
   try {
-    const blob = await (await fetch(imageUrl(entry))).blob();
-    const png = blob.type === 'image/png' ? blob : await toPng(blob);
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    // The app copies it, with the default effects from the settings.
+    await invoke('copy_image', { id: entry.id });
     flash('Bild kopiert');
   } catch (err) {
     flash(`Kopieren fehlgeschlagen: ${err.message}`);
   }
 };
-
-// The clipboard only takes PNG; convert JPG screenshots on the fly.
-async function toPng(blob) {
-  const bitmap = await createImageBitmap(blob);
-  const c = document.createElement('canvas');
-  c.width = bitmap.width;
-  c.height = bitmap.height;
-  c.getContext('2d').drawImage(bitmap, 0, 0);
-  return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
-}
 
 async function mail(ids) {
   const first = findEntry(ids[0]);
@@ -1575,6 +1564,12 @@ $('setCaptureFormat').onchange = (ev) => { settingsDraft.settings.CaptureFormat 
 $('setCaptureDelay').onchange = (ev) => { settingsDraft.settings.CaptureDelay = parseInt(ev.target.value); };
 $('setCaptureClipboard').onchange = (ev) => { settingsDraft.settings.CaptureToClipboard = ev.target.checked; };
 $('setCapturePreview').onchange = (ev) => { settingsDraft.settings.CapturePreview = ev.target.checked; };
+const fxDraft = () => (settingsDraft.settings.Effects ||= { Shadow: false, ShadowStyle: 'br', Rounded: false, Border: false, Torn: false });
+$('setFxShadow').onchange = (ev) => { fxDraft().Shadow = ev.target.checked; $('setFxShadowStyle').disabled = !ev.target.checked; };
+$('setFxShadowStyle').onchange = (ev) => { fxDraft().ShadowStyle = ev.target.value; };
+$('setFxRounded').onchange = (ev) => { fxDraft().Rounded = ev.target.checked; };
+$('setFxBorder').onchange = (ev) => { fxDraft().Border = ev.target.checked; };
+$('setFxTorn').onchange = (ev) => { fxDraft().Torn = ev.target.checked; };
 
 // --- Settings dialog ---
 async function openSettings({ addFolder = false } = {}) {
@@ -1732,6 +1727,13 @@ function renderSettings() {
   delay.value = String(s.CaptureDelay);
   $('setCaptureClipboard').checked = s.CaptureToClipboard;
   $('setCapturePreview').checked = s.CapturePreview;
+  const fx = s.Effects || {};
+  $('setFxShadow').checked = !!fx.Shadow;
+  $('setFxShadowStyle').value = fx.ShadowStyle === 'all' ? 'all' : 'br';
+  $('setFxShadowStyle').disabled = !fx.Shadow;
+  $('setFxRounded').checked = !!fx.Rounded;
+  $('setFxBorder').checked = !!fx.Border;
+  $('setFxTorn').checked = !!fx.Torn;
   renderHotkeys();
   $('setCleanupEnabled').checked = s.CleanupEnabled;
   const days = $('setCleanupDays');
