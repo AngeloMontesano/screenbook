@@ -314,7 +314,7 @@ namespace Screenbook
         {
             try
             {
-                using (var img = Imaging.Load(path)) Clipboard.SetImage(img);
+                app.CopyFileToClipboard(path, id);
             }
             catch (Exception ex) { app.Notify(Errors.Message(ex), true); }
             Close();

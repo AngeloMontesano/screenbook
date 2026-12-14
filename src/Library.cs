@@ -48,6 +48,7 @@ namespace Screenbook
         public string CleanupFolder { get; set; }
         public string Language { get; set; }
         public bool AutoUpdateCheck { get; set; }
+        public EffectSettings Effects { get; set; }
 
         public static Dictionary<string, string> DefaultHotkeys()
         {
@@ -80,6 +81,7 @@ namespace Screenbook
             CleanupFolder = DefaultArchiveFolder;
             Language = L.Default;
             AutoUpdateCheck = true;
+            Effects = new EffectSettings();
         }
 
         public static string DefaultArchiveFolder
@@ -125,6 +127,8 @@ namespace Screenbook
             CleanupFolder = CleanupFolder.Trim();
             if (string.IsNullOrWhiteSpace(OcrLanguage)) OcrLanguage = "auto";
             if (Language != "de" && Language != "en") Language = L.Default;
+            if (Effects == null) Effects = new EffectSettings();
+            Effects.Normalize();
             if (Hotkeys == null) Hotkeys = DefaultHotkeys();
             foreach (var kv in DefaultHotkeys())
                 if (!Hotkeys.ContainsKey(kv.Key)) Hotkeys[kv.Key] = kv.Value;

@@ -237,6 +237,8 @@ export async function openEditor(id) {
   let res;
   try { res = await api.invoke('edit_load', { id }); }
   catch (err) { if (seq === loadSeq) api.flash(`Bearbeiten nicht möglich: ${err.message}`); return; }
+  // Never edited: start with the default copy effects from the settings.
+  const frameDefault = res.doc ? null : await loadFrameDefaults();
 
   let image;
   try { image = await loadImage(`/original/${encodeURIComponent(id)}?t=${encodeURIComponent(api.token)}&v=${Date.now()}`); }
@@ -252,6 +254,8 @@ export async function openEditor(id) {
   entry = target;
   img = image;
   doc = parseDoc(res.doc);
+  // Set before savedJson, so merely opening the image does not count as a change.
+  if (frameDefault) doc.frame = frameDefault;
   savedJson = JSON.stringify(doc);
   undoStack = [];
   redoStack = [];
@@ -278,12 +282,14 @@ export async function openEditor(id) {
 
 // --- Document & history ----------------------------------------------------
 
+// Version 2: the frame effects are no longer in the saved file; the app adds them when copying.
+// A version 1 document whose frame was on has them baked into its file (the app copies that one as it is).
 function parseDoc(json) {
   try {
     const d = JSON.parse(json || 'null');
-    if (d && Array.isArray(d.objects)) return { version: 1, crop: d.crop || null, frame: d.frame || null, objects: d.objects };
+    if (d && Array.isArray(d.objects)) return { version: 2, crop: d.crop || null, frame: d.frame || null, objects: d.objects };
   } catch {}
-  return { version: 1, crop: null, frame: null, objects: [] };
+  return { version: 2, crop: null, frame: null, objects: [] };
 }
 
 const snapshot = () => JSON.stringify(doc);
@@ -489,7 +495,8 @@ function render() {
   stage.style.height = cssH + 'px';
   const f = tool !== 'crop' && hasFrame() ? doc.frame : null;
   canvas.style.clipPath = f && (f.rounded || f.torn) ? `path('${framePathD(v.w, v.h, f, zoom)}')` : '';
-  stage.style.filter = f && f.shadow ? 'drop-shadow(0 4px 14px rgba(0,0,0,0.38))' : '';
+  stage.style.filter = !f || !f.shadow ? ''
+    : f.shadowStyle === 'all' ? 'drop-shadow(0 4px 14px rgba(0,0,0,0.38))' : 'drop-shadow(5px 5px 6px rgba(0,0,0,0.38))';
   stage.classList.toggle('fx', !!f);
   drawScene(canvas.getContext('2d'), v, editingText);
   renderOverlay(v, cssW, cssH);
@@ -661,18 +668,22 @@ function framePathD(w, h, f, s = 1) {
 function applyFrame(src) {
   if (!hasFrame()) return src;
   const f = doc.frame;
-  const m = f.shadow ? Math.round(22 * unit) : 0;
+  // "br" (default): shadow only to the bottom right, the image stays flush at the top and left.
+  const all = f.shadowStyle === 'all';
+  const m = !f.shadow ? 0 : Math.round((all ? 22 : 14) * unit);
+  const lead = all ? m : 0;
   const out = document.createElement('canvas');
-  out.width = src.width + m * 2;
-  out.height = src.height + m * 2;
+  out.width = src.width + m + lead;
+  out.height = src.height + m + lead;
   const g = out.getContext('2d');
-  g.translate(m, m);
+  g.translate(lead, lead);
   const path = new Path2D(framePathD(src.width, src.height, f));
   if (f.shadow) {
     g.save();
     g.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    g.shadowBlur = 16 * unit;
-    g.shadowOffsetY = 4 * unit;
+    g.shadowBlur = (all ? 16 : 10) * unit;
+    g.shadowOffsetX = all ? 0 : 6 * unit;
+    g.shadowOffsetY = (all ? 4 : 6) * unit;
     g.fillStyle = '#ffffff';
     g.fill(path);
     g.restore();
@@ -687,6 +698,25 @@ function applyFrame(src) {
     g.stroke(path);
   }
   return out;
+}
+
+// Default effects for copying (settings.json "Effects"), shared with the app.
+async function loadFrameDefaults() {
+  try {
+    const fx = (await api.invoke('settings_get'))?.settings?.Effects;
+    if (!fx || !(fx.Shadow || fx.Rounded || fx.Border || fx.Torn)) return null;
+    return { shadow: !!fx.Shadow, shadowStyle: fx.ShadowStyle === 'all' ? 'all' : 'br', rounded: !!fx.Rounded, border: !!fx.Border, torn: !!fx.Torn };
+  } catch { return null; }
+}
+
+async function saveFrameDefault() {
+  const f = doc?.frame || {};
+  try {
+    await api.invoke('effects_set', { shadow: !!f.shadow, shadowStyle: f.shadowStyle === 'all' ? 'all' : 'br', rounded: !!f.rounded, border: !!f.border, torn: !!f.torn });
+    toast('Als Standard gespeichert');
+  } catch (err) {
+    toast(`Speichern fehlgeschlagen: ${err.message}`);
+  }
 }
 
 function roundRect(g, x, y, w, h, r) {
@@ -1234,11 +1264,13 @@ function renderProps() {
     const f = doc.frame || {};
     html += `<p class="ed-hint">Objekt anklicken, um es zu verschieben, in der Größe zu ändern oder zu löschen. Text per Doppelklick bearbeiten.</p>
       <div class="ed-prop-title" style="margin-top:14px">Rahmen und Effekte</div>
-      <p class="ed-hint">Gilt für das gespeicherte und kopierte Bild.</p>
+      <p class="ed-hint">Gilt beim Kopieren. Die gespeicherte Datei bleibt ohne Effekte.</p>
       ${toggle('Schatten', 'fx-shadow', f.shadow)}
+      ${f.shadow ? `<div class="ed-seg"><button data-shadow="br" class="${f.shadowStyle !== 'all' ? 'on' : ''}">Unten rechts</button><button data-shadow="all" class="${f.shadowStyle === 'all' ? 'on' : ''}">Rundum</button></div>` : ''}
       ${toggle('Abgerundete Ecken', 'fx-rounded', f.rounded)}
       ${toggle('Rand', 'fx-border', f.border)}
       ${toggle('Abgerissene Kante unten', 'fx-torn', f.torn)}
+      <button class="detail-btn small ed-wide" data-act="fx-default" style="margin-top:8px">Als Standard für alle Kopien</button>
       <p class="ed-hint" style="margin-top:14px">Tasten: A Pfeil, R Rechteck, E Ellipse, L Linie, T Text, N Nummer, H Marker, Z Lupe, X Verpixeln, C Zuschneiden, O Text kopieren, I Pipette.</p>`;
     propsEl.innerHTML = html;
     return;
@@ -1326,6 +1358,12 @@ function onPropsClick(ev) {
   if (sw) { setStyle('color', sw.dataset.color, ''); renderProps(); return; }
   const mode = ev.target.closest('[data-mode]');
   if (mode) { setStyle('mode', mode.dataset.mode, ''); renderProps(); return; }
+  const shadow = ev.target.closest('[data-shadow]');
+  if (shadow && doc?.frame) {
+    change(() => { doc.frame = { ...doc.frame, shadowStyle: shadow.dataset.shadow }; });
+    renderProps();
+    return;
+  }
   const act = ev.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   if (act === 'redact-run') runRedact();
@@ -1338,6 +1376,7 @@ function onPropsClick(ev) {
     toast(`${pickHistory[0].hex} ist jetzt die Zeichenfarbe`);
   }
   else if (act === 'ocr-all') { ocrDraft = null; recognizeArea(null); }
+  else if (act === 'fx-default') saveFrameDefault();
   else if (act === 'crop-apply') applyCrop();
   else if (act === 'crop-cancel') setTool('select');
   else if (act === 'crop-clear') { change(() => { doc.crop = null; }); cropDraft = null; setTool('select'); }
@@ -1364,9 +1403,10 @@ function onPropsInput(ev) {
   if (t.dataset.toggle?.startsWith('fx-')) {
     const key = t.dataset.toggle.slice(3);
     change(() => {
-      const f = { ...(doc.frame || {}), [key]: t.checked };
-      doc.frame = f.shadow || f.rounded || f.border || f.torn ? f : null;
+      // All off stays an object: this image is copied without effects, not with the default ones.
+      doc.frame = { ...(doc.frame || {}), [key]: t.checked };
     });
+    if (key === 'shadow') renderProps();   // shows or hides the shadow style choice
     return;
   }
   if (t.id === 'edOcrText') {
@@ -1586,13 +1626,14 @@ function fit() {
 
 // --- Save, copy, restore ---------------------------------------------------------
 
-function exportCanvas() {
+// The saved file gets no frame effects (withFrame false); copying from the editor adds them.
+function exportCanvas(withFrame = true) {
   const v = doc.crop || fullRect();
   const c = document.createElement('canvas');
   c.width = v.w;
   c.height = v.h;
   drawScene(c.getContext('2d'), v, null);
-  return applyFrame(c);
+  return withFrame ? applyFrame(c) : c;
 }
 
 const toBlob = (c) => new Promise((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('Bild konnte nicht erzeugt werden'))), 'image/png'));
@@ -1608,7 +1649,7 @@ async function save() {
   const id = entry.id;
   const json = snapshot();
   try {
-    const blob = await toBlob(exportCanvas());
+    const blob = await toBlob(exportCanvas(false));
     // Annotations first: if the image write then fails, the next save still has the newest annotations.
     await api.invoke('edit_doc', { id, doc: json });
     const res = await fetch(`/api/edit_image?id=${encodeURIComponent(id)}`, {

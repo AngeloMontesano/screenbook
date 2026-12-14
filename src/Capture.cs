@@ -652,7 +652,7 @@ namespace Screenbook
 
             if (toClipboard)
             {
-                try { Clipboard.SetImage(image); } catch (Exception ex) { Errors.Log(ex, "Clipboard"); }
+                try { ImageEffects.CopyToClipboard(image, app.CopyEffects); } catch (Exception ex) { Errors.Log(ex, "Clipboard"); }
             }
 
             string id = Library.IdForPath(path);
