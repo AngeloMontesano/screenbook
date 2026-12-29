@@ -184,6 +184,8 @@ namespace Screenbook
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { ShortcutRepair.Run(exePath); UpdateCheck.RemoveOldFiles(exePath); });
             }
 
+            ThreadPool.QueueUserWorkItem(delegate { RemoveOldEdgeProfile(); });
+
             OcrIndex = new OcrIndex();
             OcrIndex.Load();
             Ocr = new OcrService();
@@ -637,6 +639,18 @@ namespace Screenbook
             invoker.BeginInvoke(new Action(OpenOrFocusWindow));
         }
 
+        // Without these switches Edge signs the profile in with the Windows account, synchronises it and installs
+        // that account's extensions. The last two keep the profile small.
+        const string EdgeSwitches = "--no-first-run --no-default-browser-check --disable-sync --disable-extensions " +
+            "--disable-features=msImplicitSignin --disable-component-update --disk-cache-size=52428800";
+
+        // Fails while a window of the old version is still open; the next start tries again.
+        static void RemoveOldEdgeProfile()
+        {
+            try { if (Directory.Exists(Paths.OldEdgeProfile)) Directory.Delete(Paths.OldEdgeProfile, true); }
+            catch (Exception ex) { Errors.Log(ex, "Removing the old window profile"); }
+        }
+
         void OpenOrFocusWindow()
         {
             IntPtr existing = Native.FindAppWindow(WindowCaption);
@@ -660,7 +674,7 @@ namespace Screenbook
                 Directory.CreateDirectory(Paths.EdgeProfile);
                 Process.Start(new ProcessStartInfo(edge,
                     "--app=\"" + url + "\" --user-data-dir=\"" + Paths.EdgeProfile + "\" " +
-                    "--window-size=1320,860 --no-first-run --no-default-browser-check")
+                    "--window-size=1320,860 " + EdgeSwitches)
                 { UseShellExecute = false });
             }
             catch (Exception ex) { ReportError(ex); }
