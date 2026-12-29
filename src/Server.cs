@@ -234,6 +234,13 @@ namespace Screenbook
                     SendJson(ctx, null);
                     return;
                 }
+                case "ui_get":
+                    SendJson(ctx, app.UiPrefs.Snapshot());
+                    return;
+                case "ui_set":
+                    app.UiPrefs.Merge(args);
+                    SendJson(ctx, null);
+                    return;
                 case "settings_get":
                     SendJson(ctx, app.SettingsPayload());
                     return;

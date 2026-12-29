@@ -1,4 +1,5 @@
 import { initEditor, openEditor, isEditorOpen } from './editor.js';
+import { prefs } from './prefs.js';
 
 // Language of the interface (see i18n.js): German texts in this file are translated on their way to the screen.
 const I18N = window.I18N;
@@ -25,12 +26,12 @@ let anchorId = null;
 let currentSort = { field: 'date', asc: false };
 let sidebarFilter = null;
 let showAllApps = false;
-// View: tiles (size adjustable) or a list with details; remembered per browser profile.
+// View: tiles (size adjustable) or a list with details; remembered by the app (prefs.js).
 let viewMode = 'grid';
 let cardSize = 190;
 try {
-  viewMode = localStorage.getItem('view-mode') === 'list' ? 'list' : 'grid';
-  cardSize = Math.min(480, Math.max(120, parseInt(localStorage.getItem('card-size'), 10) || 190));
+  viewMode = prefs.get('view-mode') === 'list' ? 'list' : 'grid';
+  cardSize = Math.min(480, Math.max(120, parseInt(prefs.get('card-size'), 10) || 190));
 } catch {}
 let dupGroups = null; // [[id, ...]] from the last duplicate search
 let dupSimilar = false;
@@ -423,7 +424,7 @@ function applyView(rerender) {
 function setCardSize(px) {
   const wasBig = cardSize >= BIG_TILE;
   cardSize = Math.min(480, Math.max(120, Math.round(px / 10) * 10));
-  try { localStorage.setItem('card-size', cardSize); } catch {}
+  try { prefs.set('card-size', cardSize); } catch {}
   applyView(wasBig !== (cardSize >= BIG_TILE));
 }
 
@@ -432,7 +433,7 @@ $('viewToggle').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-view]');
   if (!b || b.dataset.view === viewMode) return;
   viewMode = b.dataset.view;
-  try { localStorage.setItem('view-mode', viewMode); } catch {}
+  try { prefs.set('view-mode', viewMode); } catch {}
   applyView(true);
   if (selectedId) cardFor(selectedId)?.scrollIntoView({ block: 'nearest' });
 });
@@ -1006,7 +1007,7 @@ function openGuide() {
     .map(e => ({ id: e.id, text: e.note || '' }));
   if (!guideSteps.length) return;
   $('guideTitle').value = (I18N.lang === 'en' ? 'Guide ' : 'Anleitung ') + new Date().toLocaleDateString(I18N.locale);
-  try { $('guideFormat').value = localStorage.getItem('guide-format') || 'docx'; } catch {}
+  try { $('guideFormat').value = prefs.get('guide-format') || 'docx'; } catch {}
   $('guideTarget').textContent = 'Wird in Dokumente\\Screenshot-Anleitungen gespeichert';
   renderGuideSteps();
   guideModal.hidden = false;
@@ -1073,7 +1074,7 @@ $('btnGuideCancel').onclick = () => { guideModal.hidden = true; };
 $('btnGuideExport').onclick = async () => {
   const btn = $('btnGuideExport');
   const format = $('guideFormat').value;
-  try { localStorage.setItem('guide-format', format); } catch {}
+  try { prefs.set('guide-format', format); } catch {}
   btn.disabled = true;
   btn.textContent = 'Wird erstellt...';
   try {
@@ -1157,7 +1158,7 @@ let combine = null; // { items: [{ id, img }], opts }
 
 function combineOpts() {
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem('combine-options') || '{}'); } catch {}
+  try { saved = JSON.parse(prefs.get('combine-options') || '{}'); } catch {}
   return { ...COMBINE_DEFAULTS, ...saved };
 }
 
@@ -1301,7 +1302,7 @@ function drawCombine() {
 
 function setCombineOpt(key, value) {
   combine.opts[key] = value;
-  try { localStorage.setItem('combine-options', JSON.stringify(combine.opts)); } catch {}
+  try { prefs.set('combine-options', JSON.stringify(combine.opts)); } catch {}
   syncCombineControls();
   drawCombine();
 }

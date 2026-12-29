@@ -150,6 +150,7 @@ namespace Screenbook
         public readonly CaptureService Capture;
         public readonly EditStore Edits;
         public readonly NoteStore Notes = new NoteStore();
+        public readonly UiPrefs UiPrefs = new UiPrefs();
         public readonly CleanupService Cleanup;
         public readonly DuplicateFinder Duplicates;
 
@@ -192,6 +193,7 @@ namespace Screenbook
             Ocr.SetMode(Settings.OcrLanguage);
             CaptureLog.Load();
             Notes.Load();
+            UiPrefs.Load();
             Library = new Library { CaptureLog = CaptureLog };
             Edits = new EditStore(this);
             Library.IsEdited = Edits.IsEdited;
