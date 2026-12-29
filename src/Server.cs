@@ -416,6 +416,10 @@ namespace Screenbook
                     app.InstallUpdate();
                     SendJson(ctx, null);
                     return;
+                case "open_startup_settings":
+                    Autostart.OpenWindowsSettings();
+                    SendJson(ctx, null);
+                    return;
                 case "open_release_page":
                     UpdateCheck.OpenPage(UpdateCheck.ReleasesPage);
                     SendJson(ctx, null);

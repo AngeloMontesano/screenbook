@@ -107,7 +107,7 @@ Unter **Allgemein**:
 - **Mit Windows starten:** Die App läuft nach der Anmeldung im Infobereich.
 - **Fenster beim Windows-Start öffnen:** Sonst wartet die App unsichtbar, bis man sie braucht.
 
-In der **Store-Version** schaltet man den Autostart in Windows selbst: **Einstellungen → Apps → Autostart → Screenbook**. Der Menüpunkt „Mit Windows starten“ im Tray führt direkt dorthin.
+Beides geht auch über **Mit Windows starten** im Tray-Menü; der Haken zeigt den aktuellen Stand. Wurde der Autostart der **Store-Version** in Windows selbst ausgeschaltet, lässt er sich nur dort wieder einschalten: **Einstellungen → Apps → Autostart → Screenbook**. Screenbook öffnet die Seite dann direkt.
 
 ### Texterkennung
 

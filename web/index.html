@@ -424,8 +424,9 @@
             </select>
           </div>
           <div class="setting-row">
-            <div><div>Mit Windows starten</div><small>Läuft im Infobereich der Taskleiste</small></div>
-            <label class="switch"><input type="checkbox" id="setStartWithWindows" /><span></span></label>
+            <div><div>Mit Windows starten</div><small id="startHint">Läuft im Infobereich der Taskleiste</small></div>
+            <button class="detail-btn small" id="btnStartSettings" hidden>Windows-Einstellungen</button>
+            <label class="switch" id="swStartWithWindows"><input type="checkbox" id="setStartWithWindows" /><span></span></label>
           </div>
           <div class="setting-row">
             <div><div>Fenster beim Windows-Start öffnen</div><small>Sonst wartet die App im Infobereich</small></div>

@@ -1580,6 +1580,8 @@ async function openSettings({ addFolder = false } = {}) {
   settingsDraft = {
     settings: res.settings,
     startWithWindows: res.startWithWindows,
+    savedStart: res.startWithWindows,
+    startLocked: !!res.startLocked,
     ocrLanguage: res.ocrLanguage,
     ocrLanguages: res.ocrLanguages || [],
     ocrError: res.ocrError,
@@ -1597,6 +1599,9 @@ async function openSettings({ addFolder = false } = {}) {
 }
 
 const BACKUP_KINDS = { auto: 'Automatisch', manual: 'Manuell', 'before-restore': 'Vor Wiederherstellung' };
+
+// null leaves the autostart alone: it may have been switched in Windows while the dialog was open.
+const changedStart = () => settingsDraft.startWithWindows === settingsDraft.savedStart ? null : settingsDraft.startWithWindows;
 
 async function loadBackups() {
   const list = $('backupList');
@@ -1677,7 +1682,8 @@ $('btnPickCleanup').onclick = async () => {
 $('btnCleanupNow').onclick = async () => {
   const info = $('cleanupInfo');
   try {
-    await invoke('settings_save', { Settings: settingsDraft.settings, StartWithWindows: settingsDraft.startWithWindows });
+    await invoke('settings_save', { Settings: settingsDraft.settings, StartWithWindows: changedStart() });
+    settingsDraft.savedStart = settingsDraft.startWithWindows;
     const preview = await invoke('cleanup_preview');
     if (!preview.count) { info.textContent = 'Nichts zu archivieren.'; return; }
     const days = settingsDraft.settings.CleanupDays;
@@ -1715,6 +1721,11 @@ function renderSettings() {
     : '„Automatisch“ erkennt je Bild, ob der Text deutsch oder englisch ist. Gilt für neu erkannte Bilder.';
   $('setOpenOnStart').checked = s.OpenWindowOnStart;
   $('setStartWithWindows').checked = settingsDraft.startWithWindows;
+  $('swStartWithWindows').hidden = settingsDraft.startLocked;
+  $('btnStartSettings').hidden = !settingsDraft.startLocked;
+  $('startHint').textContent = !settingsDraft.startLocked ? 'Läuft im Infobereich der Taskleiste'
+    : settingsDraft.startWithWindows ? 'Eingeschaltet. Lässt sich nur in den Windows-Einstellungen ändern.'
+    : 'Ausgeschaltet. Lässt sich nur in den Windows-Einstellungen ändern.';
   $('setLanguage').value = s.Language === 'en' ? 'en' : 'de';
   $('setAutoUpdate').checked = s.AutoUpdateCheck;
   $('rowAutoUpdate').hidden = settingsDraft.packaged;
@@ -1797,6 +1808,7 @@ $('setAutoOcr').onchange = (ev) => { settingsDraft.settings.AutoOcr = ev.target.
 $('setOcrLanguage').onchange = (ev) => { settingsDraft.settings.OcrLanguage = ev.target.value; };
 $('setOpenOnStart').onchange = (ev) => { settingsDraft.settings.OpenWindowOnStart = ev.target.checked; };
 $('setStartWithWindows').onchange = (ev) => { settingsDraft.startWithWindows = ev.target.checked; };
+$('btnStartSettings').onclick = () => invoke('open_startup_settings').then(closeSettings, err => flash(err.message));
 $('setLanguage').onchange = (ev) => { settingsDraft.settings.Language = ev.target.value; };
 $('setAutoUpdate').onchange = (ev) => { settingsDraft.settings.AutoUpdateCheck = ev.target.checked; };
 
@@ -1856,7 +1868,7 @@ $('btnSettingsSave').onclick = async () => {
   btn.disabled = true;
   try {
     const languageChanged = settingsDraft.settings.Language !== settingsDraft.savedLanguage;
-    await invoke('settings_save', { Settings: settingsDraft.settings, StartWithWindows: settingsDraft.startWithWindows });
+    await invoke('settings_save', { Settings: settingsDraft.settings, StartWithWindows: changedStart() });
     closeSettings();
     if (languageChanged) { location.reload(); return; }
     flash('Einstellungen gespeichert. Quellen werden neu eingelesen...');
