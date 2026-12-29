@@ -89,7 +89,7 @@ Wie man die Funktionen bedient, steht in der [bebilderten Anleitung](ANLEITUNG.m
 
 ## Ordnung halten
 
-- **Tägliches Backup** von Einstellungen, OCR-Text, Notizen, Tags und Aufnahmeprotokoll als ZIP-Datei, nur wenn sich etwas geändert hat.
+- **Tägliches Backup** von Einstellungen, Ansicht, OCR-Text, Notizen, Tags und Aufnahmeprotokoll als ZIP-Datei, nur wenn sich etwas geändert hat.
   - Der Ordner ist wählbar, ebenso die Zahl der aufbewahrten Backups.
   - Ein Backup wird mit einem Klick wiederhergestellt. Vorher legt die App automatisch eine Sicherheitskopie des aktuellen Stands an.
 - **Automatisch archivieren:** Screenshots, die älter als 30 Tage bis 1 Jahr sind, wandern in einen Archivordner, sortiert nach Jahr und Monat. Favoriten bleiben, Notizen, Tags und OCR-Text ziehen mit um.

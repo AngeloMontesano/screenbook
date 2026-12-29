@@ -1,6 +1,8 @@
 // Screenshot editor: annotations are kept as objects (doc.objects) on top of the untouched original,
 // so they stay editable after saving. Saving renders a flat PNG that replaces the screenshot file.
 
+import { prefs } from './prefs.js';
+
 const COLORS = ['#E24B4A', '#EF9F27', '#639922', '#378ADD', '#7F77DD', '#2C2C2A', '#FFFFFF'];
 const HL_COLORS = ['#FFE45C', '#9BE38B', '#FF9EC7', '#8FD3FF'];
 
@@ -100,8 +102,8 @@ const DEFAULTS = {
   redact: { email: true, ip: true, iban: true, phone: true },
 };
 let defaults = { ...DEFAULTS };
-try { Object.assign(defaults, JSON.parse(localStorage.getItem('editor-defaults') || '{}')); } catch {}
-const saveDefaults = () => { try { localStorage.setItem('editor-defaults', JSON.stringify(defaults)); } catch {} };
+try { Object.assign(defaults, JSON.parse(prefs.get('editor-defaults') || '{}')); } catch {}
+const saveDefaults = () => { try { prefs.set('editor-defaults', JSON.stringify(defaults)); } catch {} };
 
 // --- Public API ------------------------------------------------------------
 
@@ -195,11 +197,11 @@ export function initEditor(context) {
     $('edToolsToggle').innerHTML = wide ? '&#x00AB;' : '&#x00BB;';
   };
   let toolsWide = false;
-  try { toolsWide = localStorage.getItem('editor-tools-wide') === '1'; } catch {}
+  try { toolsWide = prefs.get('editor-tools-wide') === '1'; } catch {}
   applyToolsWide(toolsWide);
   $('edToolsToggle').onclick = () => {
     toolsWide = !toolsWide;
-    try { localStorage.setItem('editor-tools-wide', toolsWide ? '1' : '0'); } catch {}
+    try { prefs.set('editor-tools-wide', toolsWide ? '1' : '0'); } catch {}
     applyToolsWide(toolsWide);
   };
   document.addEventListener('keydown', onKeyDown, true);

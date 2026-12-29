@@ -27,7 +27,9 @@ namespace Screenbook
         public static string OcrIndex { get { return Path.Combine(Roaming, "ocr-index.json"); } }
         public static string Thumbs { get { return Path.Combine(Local, "thumbs"); } }
         public static string FolderCache { get { return Path.Combine(Local, "folder-cache.json"); } }
-        public static string EdgeProfile { get { return Path.Combine(Local, "EdgeProfile"); } }
+        public static string EdgeProfile { get { return Path.Combine(Local, "WindowProfile"); } }
+        // Up to version 1.4. Edge signed that one in with the Windows account and synchronised it.
+        public static string OldEdgeProfile { get { return Path.Combine(Local, "EdgeProfile"); } }
         public static string Instance { get { return Path.Combine(Local, "instance.json"); } }
         public static string ErrorLog { get { return Path.Combine(Local, "error.log"); } }
         // A Store package keeps AppData private and deletes it on uninstall, so its backups go to Documents.

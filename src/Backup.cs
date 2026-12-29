@@ -8,7 +8,7 @@ using System.Threading;
 
 namespace Screenbook
 {
-    // Zips settings, OCR index, capture log and notes. Screenshots and editor originals are not included.
+    // Zips settings, OCR index, capture log, notes and view settings. Screenshots and editor originals are not included.
     public sealed class BackupService
     {
         const string Prefix = "Screenbook-backup-";
@@ -23,6 +23,7 @@ namespace Screenbook
         const string OcrEntry = "ocr-index.json";
         const string CapturesEntry = "captures.json";
         const string NotesEntry = "notes.json";
+        const string UiEntry = "ui.json";
 
         readonly App app;
         readonly object gate = new object();
@@ -88,6 +89,7 @@ namespace Screenbook
                     AddFile(zip, OcrEntry, Paths.OcrIndex);
                     AddFile(zip, CapturesEntry, CaptureLog.FilePath);
                     AddFile(zip, NotesEntry, NoteStore.FilePath);
+                    AddFile(zip, UiEntry, UiPrefs.FilePath);
                     AddText(zip, "backup-info.json", Json.Serialize(new Dictionary<string, object>
                     {
                         { "created", DateTime.Now.ToString("o") },
@@ -165,7 +167,7 @@ namespace Screenbook
                 if (DateTime.Now - newest < TimeSpan.FromHours(24)) return;
 
                 app.OcrIndex.Flush();
-                DateTime changed = new[] { Paths.Settings, Paths.OcrIndex }
+                DateTime changed = new[] { Paths.Settings, Paths.OcrIndex, NoteStore.FilePath, UiPrefs.FilePath }
                     .Where(p => File.Exists(p)).Select(p => File.GetLastWriteTime(p)).DefaultIfEmpty(DateTime.MinValue).Max();
                 if (newest != DateTime.MinValue && changed <= newest) return;
 
@@ -186,13 +188,14 @@ namespace Screenbook
             string path = Path.Combine(Folder, name);
             if (!File.Exists(path)) throw new FileNotFoundException(L.T("Backup nicht gefunden"), name);
 
-            string settingsJson = null, ocrJson = null, capturesJson = null, notesJson = null;
+            string settingsJson = null, ocrJson = null, capturesJson = null, notesJson = null, uiJson = null;
             using (var zip = ZipFile.OpenRead(path))
             {
                 settingsJson = ReadEntry(zip, SettingsEntry);
                 ocrJson = ReadEntry(zip, OcrEntry);
                 capturesJson = ReadEntry(zip, CapturesEntry);
                 notesJson = ReadEntry(zip, NotesEntry);
+                uiJson = ReadEntry(zip, UiEntry);
             }
             if (settingsJson == null && ocrJson == null) throw new InvalidDataException(L.T("Das Backup enthält keine Daten"));
 
@@ -208,6 +211,11 @@ namespace Screenbook
             {
                 app.Notes.LoadJson(notesJson);
                 Json.WriteAtomic(NoteStore.FilePath, notesJson);
+            }
+            if (uiJson != null)
+            {
+                app.UiPrefs.LoadJson(uiJson);
+                Json.WriteAtomic(UiPrefs.FilePath, uiJson);
             }
             if (settingsJson != null)
             {

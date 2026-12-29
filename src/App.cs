@@ -103,7 +103,7 @@ namespace Screenbook
     public sealed class SettingsRequest
     {
         public AppSettings Settings { get; set; }
-        public bool StartWithWindows { get; set; }
+        public bool? StartWithWindows { get; set; } // null: not changed in the dialog
     }
 
     public sealed class App : ApplicationContext
@@ -150,6 +150,7 @@ namespace Screenbook
         public readonly CaptureService Capture;
         public readonly EditStore Edits;
         public readonly NoteStore Notes = new NoteStore();
+        public readonly UiPrefs UiPrefs = new UiPrefs();
         public readonly CleanupService Cleanup;
         public readonly DuplicateFinder Duplicates;
 
@@ -184,12 +185,15 @@ namespace Screenbook
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { ShortcutRepair.Run(exePath); UpdateCheck.RemoveOldFiles(exePath); });
             }
 
+            ThreadPool.QueueUserWorkItem(delegate { RemoveOldEdgeProfile(); });
+
             OcrIndex = new OcrIndex();
             OcrIndex.Load();
             Ocr = new OcrService();
             Ocr.SetMode(Settings.OcrLanguage);
             CaptureLog.Load();
             Notes.Load();
+            UiPrefs.Load();
             Library = new Library { CaptureLog = CaptureLog };
             Edits = new EditStore(this);
             Library.IsEdited = Edits.IsEdited;
@@ -390,10 +394,7 @@ namespace Screenbook
             menu.Items.Add(new ToolStripSeparator());
             autoOcrItem = new ToolStripMenuItem(L.T("Text automatisch erkennen (OCR)"), null, delegate { SetAutoOcr(!Settings.AutoOcr); });
             menu.Items.Add(autoOcrItem);
-            // A Store package starts with Windows through its StartupTask, which the user switches in Settings.
-            autostartItem = Packaging.IsPackaged
-                ? new ToolStripMenuItem(L.T("Mit Windows starten (Einstellungen)..."), null, delegate { UpdateCheck.OpenPage("ms-settings:startupapps"); })
-                : new ToolStripMenuItem(L.T("Mit Windows starten"), null, delegate { Autostart.Set(!Autostart.IsEnabled()); });
+            autostartItem = new ToolStripMenuItem(L.T("Mit Windows starten"), null, delegate { ToggleAutostart(); });
             menu.Items.Add(autostartItem);
             menu.Items.Add(new ToolStripSeparator());
             updateItem = new ToolStripMenuItem(L.T("Nach Updates suchen"), null, delegate { UpdateFromTray(); });
@@ -405,7 +406,7 @@ namespace Screenbook
                 captureItems["clicks"].Text = clickRecorder != null && clickRecorder.Running ? L.T("Klickfolge beenden") : L.T("Klickfolge aufnehmen");
                 captureItems["gif"].Text = Capture.GifRunning ? L.T("GIF-Aufnahme beenden") : L.T("Bildschirmvideo (GIF) aufnehmen");
                 autoOcrItem.Checked = Settings.AutoOcr;
-                if (!Packaging.IsPackaged) autostartItem.Checked = Autostart.IsEnabled();
+                autostartItem.Checked = Autostart.IsEnabled();
             };
             return menu;
         }
@@ -424,6 +425,13 @@ namespace Screenbook
             icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowWindow(null); };
             icon.BalloonTipClicked += delegate { if (availableUpdate != null) ConfirmAndInstall(); };
             return icon;
+        }
+
+        void ToggleAutostart()
+        {
+            if (Autostart.Set(!Autostart.IsEnabled())) return;
+            Notify(L.T("Windows lässt die Änderung hier nicht zu. Bitte in den Windows-Einstellungen unter Autostart umschalten."), false);
+            Autostart.OpenWindowsSettings();
         }
 
         // Tray menu clicks happen on the UI thread; the menu must close before the screen is frozen.
@@ -633,6 +641,18 @@ namespace Screenbook
             invoker.BeginInvoke(new Action(OpenOrFocusWindow));
         }
 
+        // Without these switches Edge signs the profile in with the Windows account, synchronises it and installs
+        // that account's extensions. The last two keep the profile small.
+        const string EdgeSwitches = "--no-first-run --no-default-browser-check --disable-sync --disable-extensions " +
+            "--disable-features=msImplicitSignin --disable-component-update --disk-cache-size=52428800";
+
+        // Fails while a window of the old version is still open; the next start tries again.
+        static void RemoveOldEdgeProfile()
+        {
+            try { if (Directory.Exists(Paths.OldEdgeProfile)) Directory.Delete(Paths.OldEdgeProfile, true); }
+            catch (Exception ex) { Errors.Log(ex, "Removing the old window profile"); }
+        }
+
         void OpenOrFocusWindow()
         {
             IntPtr existing = Native.FindAppWindow(WindowCaption);
@@ -656,7 +676,7 @@ namespace Screenbook
                 Directory.CreateDirectory(Paths.EdgeProfile);
                 Process.Start(new ProcessStartInfo(edge,
                     "--app=\"" + url + "\" --user-data-dir=\"" + Paths.EdgeProfile + "\" " +
-                    "--window-size=1320,860 --no-first-run --no-default-browser-check")
+                    "--window-size=1320,860 " + EdgeSwitches)
                 { UseShellExecute = false });
             }
             catch (Exception ex) { ReportError(ex); }
@@ -769,12 +789,15 @@ namespace Screenbook
 
         public object SettingsPayload()
         {
+            bool autostartOn, autostartLocked;
+            Autostart.Read(out autostartOn, out autostartLocked);
             lock (Settings)
             {
                 return new Dictionary<string, object>
                 {
                     { "settings", Settings },
-                    { "startWithWindows", Autostart.IsEnabled() },
+                    { "startWithWindows", autostartOn },
+                    { "startLocked", autostartLocked },
                     { "ocrLanguage", Ocr.Language },
                     { "ocrLanguages", Ocr.Languages.Select(l => new Dictionary<string, object> { { "tag", l.Key }, { "name", l.Value } }).ToList() },
                     { "ocrError", Ocr.Error },
@@ -894,20 +917,34 @@ namespace Screenbook
         // Inside a Store package the Run key is virtualised and ignored by Windows; the StartupTask is used instead.
         public static bool IsEnabled()
         {
-            if (Packaging.IsPackaged) return false;
+            if (Packaging.IsPackaged) return StoreStartup.IsOn(StoreStartup.Read());
             using (var key = Registry.CurrentUser.OpenSubKey(RunKey))
                 return key != null && (key.GetValue(ValueName) != null || key.GetValue(OldValueName) != null);
         }
 
-        public static void Set(bool enabled)
+        // locked: only the Windows settings can change it.
+        public static void Read(out bool enabled, out bool locked)
         {
-            if (Packaging.IsPackaged) return;
+            locked = false;
+            if (!Packaging.IsPackaged) { enabled = IsEnabled(); return; }
+            StoreStartup.State state = StoreStartup.Read();
+            enabled = StoreStartup.IsOn(state);
+            locked = StoreStartup.IsLocked(state);
+        }
+
+        public static void OpenWindowsSettings() { UpdateCheck.OpenPage("ms-settings:startupapps"); }
+
+        // False when Windows did not accept the change.
+        public static bool Set(bool enabled)
+        {
+            if (Packaging.IsPackaged) return StoreStartup.IsOn(StoreStartup.Set(enabled)) == enabled;
             using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
             {
                 if (enabled) key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\" --tray");
                 else if (key.GetValue(ValueName) != null) key.DeleteValue(ValueName, false);
                 if (key.GetValue(OldValueName) != null) key.DeleteValue(OldValueName, false);
             }
+            return true;
         }
     }
 

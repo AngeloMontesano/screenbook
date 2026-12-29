@@ -95,6 +95,7 @@ namespace Screenbook
         static bool IsCache(DirectoryInfo dir)
         {
             return dir.Name.Equals("EdgeProfile", StringComparison.OrdinalIgnoreCase) ||
+                   dir.Name.Equals("WindowProfile", StringComparison.OrdinalIgnoreCase) ||
                    dir.Name.Equals("thumbs", StringComparison.OrdinalIgnoreCase);
         }
 

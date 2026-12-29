@@ -234,6 +234,13 @@ namespace Screenbook
                     SendJson(ctx, null);
                     return;
                 }
+                case "ui_get":
+                    SendJson(ctx, app.UiPrefs.Snapshot());
+                    return;
+                case "ui_set":
+                    app.UiPrefs.Merge(args);
+                    SendJson(ctx, null);
+                    return;
                 case "settings_get":
                     SendJson(ctx, app.SettingsPayload());
                     return;
@@ -414,6 +421,10 @@ namespace Screenbook
                 case "update_install":
                     // Returns once the new exe is in place; the app then restarts and this page loses its connection.
                     app.InstallUpdate();
+                    SendJson(ctx, null);
+                    return;
+                case "open_startup_settings":
+                    Autostart.OpenWindowsSettings();
                     SendJson(ctx, null);
                     return;
                 case "open_release_page":
